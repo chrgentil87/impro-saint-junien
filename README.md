@@ -9,3 +9,4 @@ par Christophe Gentil
 - [Rencontre (jeu)](https://chrgentil87.github.io/impro-saint-junien/rencontre.html)
 - [Oui, et… (jeu)](https://chrgentil87.github.io/impro-saint-junien/oui-et.html)
 - [Oui, et… à Londres (jeu)](https://chrgentil87.github.io/impro-saint-junien/oui-et-londres.html)
+- [Xavier sous tension (jeu d'aventure)](https://chrgentil87.github.io/impro-saint-junien/xavier-sous-tension.html)
