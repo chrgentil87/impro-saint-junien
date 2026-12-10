@@ -616,7 +616,7 @@ function torch(g){const hx=hero.x+hero.face*24,hy=hero.y-24;g.fillStyle=rg(g,hx,
 
 // ================= Scènes =================
 const exitTo=(sc,x,y,tx,ty)=>act(()=>go(sc,x,y,tx,ty));
-const EL=(name,syn,to,side,extra={})=>({name,syn,rect:side<0?[0,96,12,100]:[308,96,12,100],at:[side<0?8:312,170],exit:to,...extra});
+const EL=(name,syn,to,side,extra={})=>({name,syn,rect:side<0?[0,40,24,160]:[296,40,24,160],at:[side<0?8:312,170],exit:to,...extra});
 const DOOR=(x,label,to,extra={})=>({p:'door',x,y:78,label,name:'porte '+label.toLowerCase(),syn:['porte',...label.toLowerCase().split(' ')],at:[x+13,150],exit:to,...extra});
 const homeLock=()=>S.ch<3&&"Pas maintenant : votre cliente vous attend, et Gabin est à l'école.";
 
@@ -994,6 +994,13 @@ function heroHs(){return{name:'Xavier',syn:['xavier','moi'],actor:hero,look:`C'e
 function hsList(){return SC().hs.filter(h=>h.name&&visible(h))}
 function hsAt(x,y){const list=hsList();const ord=[heroHs(),...list.filter(h=>h.actor).sort((a,b)=>b.actor.y-a.actor.y),...list.filter(h=>!h.actor).reverse()];
   for(const h of ord){const r=hsRect(h);if(x>=r[0]&&x<r[0]+r[2]&&y>=r[1]&&y<r[1]+r[3])return h}return null}
+function edgeSide(h){const r=hsRect(h);return!r||h.actor?0:r[0]<=2&&r[2]<=70?-1:r[0]+r[2]>=318&&r[2]<=70?1:0}
+function edgeArrows(g,sc){if(!started||cut||hero.dead)return;const done={};
+  for(const h of sc.hs){if(h.actor||!(h.exit||typeof h.walk==='function')||!visible(h))continue;const r=hsRect(h);if(!r)continue;
+    const side=r[0]<=2&&r[2]<=70?-1:r[0]+r[2]>=318&&r[2]<=70?1:0;if(!side||done[side])continue;done[side]=1;
+    const p=Math.sin(tick/7)*2.2,x=side<0?9+p*-1:311+p,y=172;g.save();g.globalAlpha=.9;glow(g,x,y,12,'#fff6b0',.5);
+    for(const k of[0,6]){const ax=x-side*k;g.beginPath();g.moveTo(ax-side*4,y-7);g.lineTo(ax+side*3,y);g.lineTo(ax-side*4,y+7);g.lineTo(ax-side*4,y+3.4);g.lineTo(ax-side*.6,y);g.lineTo(ax-side*4,y-3.4);g.closePath();fillInk(g,k?'#ffd23f':'#ffffff',.55)}
+    g.restore()}}
 function draw(){const sc=SC();g.drawImage(layer(S.scene,'bg'),0,0,320,200);
   if(sc.cars)for(const c of cars)car(g,c.x,sc.cars.y,sc.cars.s,c.c,c.a,{fs:sc.cars.fs,speed:1,rot:c.x/3});
   sc.dyn&&sc.dyn(g,tick);
@@ -1004,6 +1011,7 @@ function draw(){const sc=SC();g.drawImage(layer(S.scene,'bg'),0,0,320,200);
     person(g,a.x,a.y,{...a.o,walking:w,ph:a.ph,talk:a===speaker},tick,a.face)}
   for(const h of sc.hs)if(h.p&&h.fg&&visible(h))PR[h.p].d(g,h.x,h.y,h);
   sc.top&&sc.top(g,tick);
+  edgeArrows(g,sc);
   if(killer)car(g,killer.x,killer.y,.26,5,15,{speed:1,rot:killer.x/2});
   if(capFly){g.save();g.translate(capFly.x,capFly.y);g.rotate(capFly.x/5);g.beginPath();g.arc(0,0,3,Math.PI,0);g.closePath();fillInk(g,RED,.35);g.restore();star(g,capFly.x+5,capFly.y-4,1.6)}
   if(flash>0){g.fillStyle=flash%4<2?'rgba(230,245,255,.9)':'rgba(120,180,255,.6)';g.fillRect(0,0,320,200);boom(g,160,80,'ZZZAP !',1.2+Math.sin(flash/3)*.06);flash--}
@@ -1036,6 +1044,7 @@ function blocked(){return!started||['title','chap','dead','end'].some(i=>!$(i).h
 function clickAt(x,y){
   if(cut||msgOpen||blocked())return;const h=hsAt(x,y);
   if(item){if(h)interact('use',h,item);else{const u=SC().useAnywhere&&SC().useAnywhere[item]&&SC().useAnywhere[item]();run(u||"Rien ici ne réagit à ça.")}return}
+  if(verb!=='walk'&&verb!=='look'&&h&&(h.exit||typeof h.walk==='function')&&h[verb]==null&&edgeSide(h)){interact('walk',h);return}
   if(verb==='walk'){if(h&&(h.walk||h.exit))interact('walk',h);else run([walk(x,y)]);return}
   if(!h){run(verb==='look'?SC().desc:{take:"Il n'y a rien à ramasser ici.",use:"Il n'y a rien à utiliser ici.",talk:"Vous parlez dans le vide. Le vide ne répond pas."}[verb]);return}
   interact(verb,h)}
