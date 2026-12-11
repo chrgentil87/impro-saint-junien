@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Câblage ESP32 balise GPS</title>
+<meta name="claude:search" content="Atelier en ligne de câblage d'un ESP32 pour une balise GPS antivol. L'étudiant relie un module GPS NEO-6M, deux LED avec leurs résistances, un buzzer et un écran OLED en bonus en cliquant de broche en broche, fait vérifier son montage, puis le met sous tension dans une simulation avec moniteur série, trames NMEA et carte de géorepérage. Ressemble à un simulateur de platine d'essai façon Wokwi ou Fritzing, en orange et blanc.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;600;700&family=JetBrains+Mono&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16130f);--ink:light-dark(#1d1a17,#f1ece6);--soft:light-dark(#6a625a,#a99f94);--or:light-dark(#e8730c,#ff8a2a);--line:light-dark(#e4ded6,#332d27);--panel:light-dark(#f6f2ed,#1f1b17);--mat:light-dark(#eef0ec,#24211d);--mapbg:light-dark(#fbfaf8,#1b1814);--halo:light-dark(#ffffff,#8d8780);--ok:light-dark(#1f8a4c,#4fd08a);--warn:light-dark(#a86a12,#f2b84b);--err:light-dark(#c62828,#ff6b5e);--info:light-dark(#3a6ea5,#7fb2ea)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Semi Condensed",Inter,sans-serif;line-height:1.05;margin:0}
+h2{font-size:clamp(28px,3.4vw,36px);margin-bottom:10px}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin-inline:auto}
+button,select,input,textarea{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:8px 16px;border-radius:8px;border:2px solid var(--ink);background:var(--bg);cursor:pointer;font-weight:600}
+button.main{background:var(--or);border-color:var(--or);color:#1d1a17}
+input,select,textarea{min-height:44px;padding:8px 10px;border:2px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,.pin:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+pre,.scroll{overflow-x:auto}
+pre,code{font-family:"JetBrains Mono",ui-monospace,monospace}
+.lead{color:var(--soft);max-width:70ch;margin:0 0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+<style>
+.top{background:#e8730c;color:#1d1a17}
+.top h1{font-size:clamp(34px,5vw,52px)}
+.top p{max-width:72ch;margin:12px 0 0;font-size:17px}
+.nav{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:14px}
+.nav a{color:#1d1a17;font-weight:700;padding-block:8px}
+</style>
+<div class="in">
+<h1>Balise GPS antivol : câblez l’ESP32</h1>
+<p>Une société de location de vélos veut savoir quand un vélo quitte la zone du dépôt. Votre binôme câble le prototype : un ESP32 lit la position d’un module GPS ; une LED verte reste allumée tant que le vélo est dans la zone, une LED rouge et un buzzer se déclenchent dès qu’il en sort.</p>
+<nav class="nav"><a href="#cablage">Câblage</a><a href="#diagnostic">Diagnostic</a><a href="#simulation">Simulation</a><a href="#defi">Défi trame</a><a href="#compte-rendu">Compte rendu</a></nav>
+</div>
+</header>
+
+<section class="band" id="cablage">
+<style>
+.cdc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px 28px;margin:0 0 20px;padding:0;list-style:none}
+.cdc li{border-top:3px solid var(--or);padding-top:8px;font-size:15px}
+.cdc b{display:block;font-size:16px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.sw{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-right:8px;font-weight:600}
+.sw button{width:44px;padding:0}
+.sw button[aria-pressed=true]{outline:3px solid var(--or);outline-offset:2px}
+.bench{border-radius:12px;background:var(--mat);border:1px solid var(--line)}
+.bench svg{display:block;width:100%;min-width:780px;height:auto;touch-action:manipulation;user-select:none}
+.info{min-height:52px;padding:10px 14px;background:var(--panel);border-radius:8px;margin:10px 0 0;font-size:15px}
+.pin{cursor:pointer}
+.pin .dot{fill:#d8b13a;stroke:#6b5410;stroke-width:2}
+.pin:hover .dot,.pin.sel .dot{fill:var(--or);stroke:var(--ink);stroke-width:4}
+.wire{cursor:pointer}
+.wire:hover .w{stroke-width:8}
+.lbl{font:600 13px Inter,sans-serif;fill:#e9eef3;pointer-events:none}
+.el{stroke:#1f2933;stroke-width:4px;paint-order:stroke;stroke-linejoin:round}
+.cap{font:700 16px "Barlow Semi Condensed",sans-serif;fill:var(--ink);pointer-events:none}
+.sm{font:600 13px Inter,sans-serif;fill:var(--ink);pointer-events:none}
+.led .dome{fill:var(--off)}.led.on .dome{fill:var(--onc)}
+.led .glow{opacity:0}.led.on .glow{opacity:.9}
+.led .burn{display:none}.led.burnt .dome{fill:#3b3733}.led.burnt .burn{display:inline}
+.bz .waves{opacity:0}.bz.on .waves{opacity:1;animation:pulse .4s infinite alternate}
+@keyframes pulse{from{opacity:.2}to{opacity:1}}
+#esp-body.fault{stroke:#ff2d1a;stroke-width:7}
+</style>
+<div class="in">
+<h2>Le montage à réaliser</h2>
+<ul class="cdc">
+<li><b>Lire le GPS</b>Le module NEO-6M envoie ses trames à 9600 bauds. Le programme les lit sur l’UART2 de l’ESP32 (Serial2).</li>
+<li><b>Zone autorisée</b>LED verte allumée tant que le vélo reste à moins de 300 m du dépôt.</li>
+<li><b>Alerte</b>LED rouge et buzzer actif dès que le vélo sort de la zone.</li>
+<li><b>Règles</b>Tout le montage fonctionne en 3,3 V. Chaque LED a sa résistance de 220 Ω. Bonus : l’écran OLED en I2C.</li>
+</ul>
+<div class="tools">
+<span class="sw" role="group" aria-label="Couleur du fil">Fil
+<button type="button" data-c="auto" aria-pressed="true" style="width:auto;padding:0 12px">Auto</button>
+<button type="button" data-c="#d62d20" aria-pressed="false" aria-label="Rouge" style="background:#d62d20"></button>
+<button type="button" data-c="#222222" aria-pressed="false" aria-label="Noir" style="background:#222"></button>
+<button type="button" data-c="#f2c200" aria-pressed="false" aria-label="Jaune" style="background:#f2c200"></button>
+<button type="button" data-c="#1e6fd9" aria-pressed="false" aria-label="Bleu" style="background:#1e6fd9"></button>
+<button type="button" data-c="#1f9d55" aria-pressed="false" aria-label="Vert" style="background:#1f9d55"></button>
+<button type="button" data-c="#f4f4f4" aria-pressed="false" aria-label="Blanc" style="background:#f4f4f4"></button>
+</span>
+<button type="button" id="b-undo">Annuler</button>
+<button type="button" id="b-clear">Tout retirer</button>
+<button type="button" id="b-check" class="main">Vérifier le câblage</button>
+<button type="button" id="b-power" class="main">Mettre sous tension</button>
+</div>
+<div class="bench scroll"><svg id="svg" viewBox="0 0 1000 640" role="group" aria-label="Plan de câblage : ESP32 au centre, GPS et écran OLED à gauche, résistances, LED et buzzer à droite"></svg></div>
+<p class="info" id="info" aria-live="polite">Cliquez une broche, puis une seconde : un fil les relie. Plusieurs fils peuvent partir de la même broche, comme sur une platine d’essai. Cliquez un fil pour le retirer. Survolez une broche pour lire son rôle.</p>
+</div>
+</section>
+
+<section class="band dg" id="diagnostic">
+<style>
+.dg{background:var(--panel)}
+.dgrid{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:760px){.dgrid{grid-template-columns:minmax(0,1fr)}}
+.score{font:700 clamp(54px,8vw,84px)/1 "Barlow Semi Condensed",sans-serif;color:var(--or)}
+.msgs{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.msgs li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:10px 12px;background:var(--bg);border-radius:8px;font-size:15px}
+.tag{font-weight:700;font-size:13px;padding:3px 8px;border-radius:99px;color:var(--bg);text-align:center;align-self:start}
+.t-ok{background:var(--ok)}.t-warn{background:var(--warn)}.t-err{background:var(--err)}.t-info{background:var(--info)}
+.stale{color:var(--err);font-weight:600}
+</style>
+<div class="in">
+<h2>Diagnostic du montage</h2>
+<div class="dgrid">
+<div><div class="score" id="score">—</div><p id="sumtxt" style="margin:6px 0 0">Câblez, puis cliquez sur « Vérifier le câblage ».</p><p class="stale" id="stale" hidden>Le câblage a changé depuis la dernière vérification.</p></div>
+<ul class="msgs" id="msgs"></ul>
+</div>
+</div>
+</section>
+
+<section class="band" id="simulation">
+<style>
+.sim{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.sim{grid-template-columns:minmax(0,1fr)}}
+.mhead{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:space-between;margin-bottom:8px;font-weight:600}
+.mhead label{display:flex;gap:8px;align-items:center;font-weight:400;min-height:44px}
+.mhead input{width:20px;min-height:0;height:20px;accent-color:var(--or)}
+.mon{background:#0f1512;color:#bfe9c9;height:340px;overflow:auto;padding:12px;border-radius:10px;font-size:13px;margin:0;white-space:pre}
+.zst{font:700 clamp(28px,3.4vw,38px)/1.05 "Barlow Semi Condensed",sans-serif;margin:0 0 4px}
+.zsub{margin:0 0 10px;color:var(--soft)}
+#map{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}
+.mt{font:600 30px Inter,sans-serif;fill:var(--ink)}
+.note{font-size:13px;color:var(--soft);margin:8px 0 0}
+details{margin-top:24px;background:var(--panel);border-radius:10px;padding:12px 16px}
+summary{cursor:pointer;font-weight:700;min-height:32px}
+.code{background:var(--bg);border-radius:8px;padding:12px;font-size:13px;margin:10px 0 0}
+</style>
+<div class="in">
+<h2>Simulation</h2>
+<p class="lead">Mettez sous tension : le vélo se déplace, le GPS envoie sa position, et votre montage réagit… ou pas. Un câblage faux donne les mêmes symptômes qu’en vrai.</p>
+<div class="sim">
+<div>
+<div class="mhead"><span>Moniteur série · 115200 bauds</span>
+<span style="display:flex;gap:16px;flex-wrap:wrap"><label><input type="checkbox" id="raw"> Afficher les trames NMEA</label><label><input type="checkbox" id="snd"> Son du buzzer</label></span></div>
+<pre class="mon" id="mon" aria-live="off">(carte hors tension)</pre>
+</div>
+<div>
+<p class="zst" id="zst">Carte hors tension</p>
+<p class="zsub" id="zsub">Ce que la balise sait de la position du vélo.</p>
+<svg id="map" viewBox="-330 -300 960 600" role="img" aria-label="Carte de la zone autorisée et position réelle du vélo"></svg>
+<p class="note">Carte : position réelle du vélo, vue par l’enseignant. Dépôt, trajet et coordonnées simulés ; temps accéléré, un relevé toutes les 10 s.</p>
+</div>
+</div>
+<details>
+<summary>Code Arduino correspondant à votre câblage</summary>
+<button type="button" id="b-copy-code" style="margin-top:10px">Copier le code</button>
+<pre class="code" id="code"></pre>
+</details>
+</div>
+</section>
+
+<section class="band dg" id="defi">
+<style>
+.nmea{background:#0f1512;color:#ffd39a;padding:14px;border-radius:10px;font-size:15px;margin:0 0 18px}
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px 24px}
+.qs label{display:block;font-weight:600;margin-bottom:6px}
+.fb{display:block;font-size:14px;margin-top:6px;min-height:1.4em}
+.fb.ok{color:var(--ok)}.fb.ko{color:var(--err)}
+</style>
+<div class="in">
+<h2>Défi : décodez une trame à la main</h2>
+<p class="lead">Le GPS vient d’envoyer cette trame GGA. Retrouvez les valeurs avec une simple calculatrice. Rappel : la position est donnée en degrés et minutes (ddmm.mmmm).</p>
+<pre class="nmea" id="trame"></pre>
+<div class="qs">
+<div><label for="q-la">Latitude en degrés décimaux</label><input id="q-la" inputmode="decimal" placeholder="ex. 45,123456"><span class="fb" id="f-la"></span></div>
+<div><label for="q-lo">Longitude en degrés décimaux</label><input id="q-lo" inputmode="decimal" placeholder="ex. 1,123456"><span class="fb" id="f-lo"></span></div>
+<div><label for="q-sat">Nombre de satellites utilisés</label><input id="q-sat" inputmode="numeric"><span class="fb" id="f-sat"></span></div>
+<div><label for="q-h">Heure UTC (hh:mm:ss)</label><input id="q-h" placeholder="hh:mm:ss"><span class="fb" id="f-h"></span></div>
+<div><label for="q-z">Le vélo est-il dans la zone de 300 m ?</label><select id="q-z"><option value="">Choisir…</option><option value="oui">Oui</option><option value="non">Non</option></select><span class="fb" id="f-z"></span></div>
+<div style="align-self:end"><button type="button" class="main" id="b-quiz">Vérifier mes réponses</button><span class="fb" id="f-all"></span></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="compte-rendu">
+<style>
+.crf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px 24px;margin-bottom:14px}
+.crf label{display:block;font-weight:600;margin-bottom:6px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.out{background:var(--panel);border-radius:10px;padding:14px;font-size:13px;margin:14px 0 0;white-space:pre-wrap;min-height:60px}
+</style>
+<div class="in">
+<h2>Compte rendu à déposer</h2>
+<p class="lead">Le compte rendu reprend vos fils, le diagnostic, le nombre de vérifications demandées et le défi. Collez-le dans le devoir Moodle.</p>
+<div class="crf">
+<div><label for="cr-noms">Noms du binôme</label><input id="cr-noms" autocomplete="off"></div>
+<div><label for="cr-grp">Groupe</label><input id="cr-grp" autocomplete="off"></div>
+</div>
+<label for="cr-j" style="display:block;font-weight:600;margin-bottom:6px">Justifiez vos choix de broches : pourquoi ces GPIO, pourquoi une liaison croisée, à quoi servent les résistances</label>
+<textarea id="cr-j" rows="5"></textarea>
+<div class="btns" style="margin-top:12px"><button type="button" class="main" id="b-cr">Générer le compte rendu</button><button type="button" id="b-cr-copy">Copier</button><span id="cr-msg" aria-live="polite"></span></div>
+<pre class="out" id="cr-out"></pre>
+<p class="note">Simulation pédagogique : le comportement électrique est simplifié. Votre travail reste enregistré dans ce navigateur.</p>
+</div>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const svg=$('#svg');
+const P={};
+const add=(id,x,y,dir,label,comp,kind,g,info)=>{P[id]={id,x,y,dir,label,comp,kind,g,info}};
+const ESP_L=[['EN','EN','réinitialisation de la carte (reset)'],['VP','GPIO36','entrée seule'],['VN','GPIO39','entrée seule'],['D34','GPIO34','entrée seule'],['D35','GPIO35','entrée seule'],['D32','GPIO32','entrée/sortie'],['D33','GPIO33','entrée/sortie'],['D25','GPIO25','entrée/sortie (DAC1)'],['D26','GPIO26','entrée/sortie (DAC2)'],['D27','GPIO27','entrée/sortie'],['D14','GPIO14','entrée/sortie'],['D12','GPIO12','broche de démarrage : fixe la tension de la flash'],['D13','GPIO13','entrée/sortie'],['GND','GND','masse'],['VIN','VIN','entrée 5 V, reliée à l’USB']];
+const ESP_R=[['D23','GPIO23','entrée/sortie'],['D22','GPIO22','entrée/sortie, SCL de l’I2C par défaut'],['TX0','GPIO1','UART0 TX, relié à l’USB'],['RX0','GPIO3','UART0 RX, relié à l’USB'],['D21','GPIO21','entrée/sortie, SDA de l’I2C par défaut'],['D19','GPIO19','entrée/sortie'],['D18','GPIO18','entrée/sortie'],['D5','GPIO5','broche de démarrage (strapping)'],['TX2','GPIO17','UART2 TX'],['RX2','GPIO16','UART2 RX'],['D4','GPIO4','entrée/sortie'],['D2','GPIO2','broche de démarrage, LED bleue de la carte'],['D15','GPIO15','broche de démarrage (strapping)'],['GND','GND','masse'],['3V3','3V3','sortie 3,3 V du régulateur']];
+const kindOf=n=>n==='GND'?'gnd':n==='3V3'?'3v3':n==='VIN'?'vin':n==='EN'?'en':'gpio';
+ESP_L.forEach(([l,n,i],k)=>add('e:'+(l==='GND'?'GNDL':l),400,80+k*36,-1,l,'esp',kindOf(n),n.startsWith('GPIO')?+n.slice(4):null,i));
+ESP_R.forEach(([l,n,i],k)=>add('e:'+(l==='GND'?'GNDR':l),600,80+k*36,1,l,'esp',kindOf(n),n.startsWith('GPIO')?+n.slice(4):null,i));
+add('g:VCC',240,115,1,'VCC','g','c',null,'alimentation du module (3,3 à 5 V)');
+add('g:RX',240,150,1,'RX','g','c',null,'réception : données venant de l’ESP32');
+add('g:TX',240,185,1,'TX','g','c',null,'émission : trames NMEA à 9600 bauds');
+add('g:GND',240,220,1,'GND','g','c',null,'masse du module');
+add('o:GND',240,390,1,'GND','o','c',null,'masse de l’écran');
+add('o:VCC',240,425,1,'VCC','o','c',null,'alimentation de l’écran');
+add('o:SCL',240,460,1,'SCL','o','c',null,'horloge du bus I2C');
+add('o:SDA',240,495,1,'SDA','o','c',null,'données du bus I2C');
+[['r1',110],['r2',270]].forEach(([r,y])=>{add(r+':a',680,y,-1,'1',r,'c',null,'résistance 220 Ω (rouge, rouge, marron), non polarisée');add(r+':b',800,y,1,'2',r,'c',null,'résistance 220 Ω (rouge, rouge, marron), non polarisée')});
+[['lv',95],['lr',255]].forEach(([l,y])=>{add(l+':A',840,y,-1,'A',l,'c',null,'anode (+), la patte longue');add(l+':K',840,y+40,-1,'K',l,'c',null,'cathode (−), la patte courte, côté méplat')});
+add('bz:P',700,425,-1,'+','bz','c',null,'borne + du buzzer actif');
+add('bz:N',700,465,-1,'−','bz','c',null,'borne − du buzzer actif');
+const NAME={esp:'ESP32',g:'GPS',o:'OLED',r1:'R1',r2:'R2',lv:'LED verte',lr:'LED rouge',bz:'Buzzer'};
+const pname=id=>{const p=P[id];if(p.comp==='esp')return 'ESP32 '+(p.g!=null?`${p.label} (GPIO${p.g})`:p.label);if(p.comp==='r1'||p.comp==='r2')return `${NAME[p.comp]} patte ${p.label}`;return `${NAME[p.comp]} ${p.label}`};
+const GN=t=>t.kind==='gpio'?`${P[t.id].label} (GPIO${t.g})`:P[t.id].label;
+
+/* ---------- dessin statique ---------- */
+const lblL=ESP_L.map((p,k)=>`<text x="414" y="${85+k*36}" class="lbl el">${p[0]}</text>`).join('');
+const lblR=ESP_R.map((p,k)=>`<text x="586" y="${85+k*36}" class="lbl el" text-anchor="end">${p[0]}</text>`).join('');
+const res=(y,n)=>`<text x="740" y="${y-22}" text-anchor="middle" class="cap">${n} · 220 Ω</text><line x1="680" y1="${y}" x2="800" y2="${y}" stroke="#9aa0a6" stroke-width="3"/><rect x="712" y="${y-12}" width="56" height="24" rx="11" fill="#e3c99b" stroke="#b79c6b"/><rect x="722" y="${y-12}" width="5" height="24" fill="#c0392b"/><rect x="732" y="${y-12}" width="5" height="24" fill="#c0392b"/><rect x="742" y="${y-12}" width="5" height="24" fill="#6d3b1f"/><rect x="756" y="${y-12}" width="5" height="24" fill="#c9a227"/>`;
+const led=(id,y,n,off,on)=>`<g class="led" id="${id}-g" style="--off:${off};--onc:${on}"><text x="905" y="${y-24}" text-anchor="middle" class="cap">${n}</text><circle class="glow" cx="914" cy="${y+20}" r="56" fill="url(#gl-${id})"/><path d="M840 ${y}H886M840 ${y+40}H886" stroke="#9aa0a6" stroke-width="3"/><rect x="882" y="${y-10}" width="10" height="60" rx="2" class="dome"/><path class="dome" d="M890 ${y-6}H912a26 26 0 0 1 0 52H890Z"/><text x="856" y="${y-7}" class="sm">A +</text><text x="856" y="${y+60}" class="sm">K −</text><text class="burn sm" x="912" y="${y+82}" text-anchor="middle" style="fill:var(--err)">grillée</text></g>`;
+const STATIC=`<defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="var(--line)"/></pattern>
+<radialGradient id="gl-lv"><stop offset="0" stop-color="#6bff86" stop-opacity=".85"/><stop offset="1" stop-color="#6bff86" stop-opacity="0"/></radialGradient>
+<radialGradient id="gl-lr"><stop offset="0" stop-color="#ff5a45" stop-opacity=".85"/><stop offset="1" stop-color="#ff5a45" stop-opacity="0"/></radialGradient></defs>
+<rect width="1000" height="640" fill="url(#dots)"/>
+<text x="500" y="28" text-anchor="middle" class="cap">ESP32 DevKit V1 · 30 broches</text>
+<rect id="esp-body" x="400" y="40" width="200" height="570" rx="12" fill="#1f2933" stroke="#0d1217" stroke-width="2"/>
+<rect x="455" y="48" width="90" height="128" rx="4" fill="#2c3238"/>
+<path d="M463 72V58h14v14h14V58h14v14h14V58h14v14" fill="none" stroke="#c9a227" stroke-width="3"/>
+<rect x="463" y="88" width="74" height="78" rx="3" fill="#b8bec5"/>
+<text x="500" y="124" text-anchor="middle" style="font:700 12px Inter,sans-serif;fill:#3a4047">ESP-WROOM</text>
+<text x="500" y="142" text-anchor="middle" style="font:700 12px Inter,sans-serif;fill:#3a4047">-32</text>
+<text x="500" y="330" text-anchor="middle" style="font:700 34px 'Barlow Semi Condensed',sans-serif;fill:#e9eef3">ESP32</text>
+<text x="500" y="356" text-anchor="middle" style="font:600 14px Inter,sans-serif;fill:#8fa1b3">DevKit V1</text>
+<rect x="470" y="598" width="60" height="22" rx="3" fill="#a7adb3"/>
+<text x="500" y="636" text-anchor="middle" class="sm">USB (vers le PC)</text>
+<text x="140" y="48" text-anchor="middle" class="cap">Module GPS NEO-6M</text>
+<rect x="40" y="60" width="200" height="200" rx="10" fill="#1d5fa6" stroke="#123f70" stroke-width="2"/>
+<rect x="60" y="84" width="112" height="112" rx="6" fill="#d8c08f"/><rect x="80" y="104" width="72" height="72" rx="4" fill="#c4a56a"/><circle cx="116" cy="140" r="9" fill="#9a7d45"/>
+<text x="116" y="236" text-anchor="middle" class="lbl">GY-NEO6MV2</text>
+${['VCC','RX','TX','GND'].map((l,k)=>`<text x="228" y="${120+k*35}" text-anchor="end" class="lbl">${l}</text>`).join('')}
+<text x="140" y="323" text-anchor="middle" class="cap">Écran OLED I2C (bonus)</text>
+<rect x="40" y="335" width="200" height="200" rx="10" fill="#14161a" stroke="#000" stroke-width="2"/>
+<rect x="54" y="372" width="136" height="120" rx="4" fill="#0a2240"/>
+<text x="122" y="438" text-anchor="middle" style="font:600 15px Inter,sans-serif;fill:#7fc4ff">128 × 64</text>
+${['GND','VCC','SCL','SDA'].map((l,k)=>`<text x="228" y="${395+k*35}" text-anchor="end" class="lbl">${l}</text>`).join('')}
+${res(110,'R1')}${res(270,'R2')}
+${led('lv',95,'LED verte','#2e7a45','#6bff86')}${led('lr',255,'LED rouge','#8a2a22','#ff4b3a')}
+<g class="bz" id="bz-g"><text x="815" y="386" text-anchor="middle" class="cap">Buzzer actif</text>
+<path d="M700 425H772M700 465H772" stroke="#9aa0a6" stroke-width="3"/>
+<circle cx="815" cy="445" r="46" fill="#1b1b1b" stroke="#000" stroke-width="2"/><circle cx="815" cy="445" r="8" fill="#3a3a3a"/>
+<text x="784" y="425" style="font:700 16px Inter,sans-serif;fill:#ddd">+</text>
+<text x="716" y="417" class="sm">+</text><text x="716" y="487" class="sm">−</text>
+<g class="waves" fill="none" stroke="var(--or)" stroke-width="4" stroke-linecap="round"><path d="M872 420a36 36 0 0 1 0 50"/><path d="M888 408a54 54 0 0 1 0 74"/><path d="M904 396a72 72 0 0 1 0 98"/></g></g>`;
+const PINS=Object.values(P).map(p=>`<g class="pin" data-id="${p.id}" tabindex="0" role="button" aria-label="${pname(p.id)}"><circle cx="${p.x}" cy="${p.y}" r="17" fill="transparent"/><circle class="dot" cx="${p.x}" cy="${p.y}" r="7"/></g>`).join('');
+svg.innerHTML=STATIC+'<g id="wires"></g><g>'+lblL+lblR+'</g><path id="rubber" fill="none" stroke="var(--or)" stroke-width="3" stroke-dasharray="8 6" pointer-events="none"/><g id="pins">'+PINS+'</g>';
+const rub=$('#rubber');
+
+/* ---------- état ---------- */
+const KEY='balise-esp32-gps-v1';
+let wires=[],hist=[],sel=null,hov=null,cur='auto',ac=0,checks=0,checked=false,quizTxt='';
+const AUTO=['#f2c200','#1e6fd9','#1f9d55','#ff7a00','#f4f4f4'];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({wires,checks,quizTxt,noms:$('#cr-noms').value,grp:$('#cr-grp').value,j:$('#cr-j').value}))}catch(e){}};
+window.claude?.hot?.snapshot?.(()=>({wires}));
+const colorFor=(a,b)=>{if(cur!=='auto')return cur;const ps=[P[a],P[b]];if(ps.some(p=>p.kind==='gnd'||p.label==='GND'||p.id==='bz:N'))return '#222222';if(ps.some(p=>p.kind==='3v3'||p.kind==='vin'||p.label==='VCC'))return '#d62d20';return AUTO[ac++%AUTO.length]};
+const wp=(a,b)=>{const A=P[a],B=P[b],d=Math.max(45,Math.min(130,Math.abs(B.x-A.x)/2+30));return `M${A.x} ${A.y}C${A.x+A.dir*d} ${A.y} ${B.x+B.dir*d} ${B.y} ${B.x} ${B.y}`};
+function drawWires(){$('#wires').innerHTML=wires.map((w,i)=>{const d=wp(w.a,w.b);return `<g class="wire" data-i="${i}"><path d="${d}" stroke="var(--halo)" stroke-width="9" fill="none" stroke-linecap="round"/><path class="w" d="${d}" stroke="${w.c}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="${d}" stroke="transparent" stroke-width="16" fill="none"/></g>`}).join('')}
+function mark(){document.querySelectorAll('.pin').forEach(g=>g.classList.toggle('sel',g.dataset.id===sel));if(!sel)rub.setAttribute('d','')}
+function info(id){const n=wires.filter(w=>w.a===id||w.b===id).length;let s=`<b>${pname(id)}</b> : ${P[id].info}.`;if(n)s+=` ${n} fil${n>1?'s':''} branché${n>1?'s':''}.`;if(sel)s+=sel===id?' Cliquez maintenant la seconde broche.':` Cliquez pour la relier à ${pname(sel)}.`;$('#info').innerHTML=s}
+function changed(){save();drawWires();$('#code').textContent=code(analyze());if(checked)$('#stale').hidden=false;$('#esp-body').classList.remove('fault')}
+function pick(id){if(!sel){sel=id;mark();info(id);return}if(sel===id){sel=null;mark();info(id);return}
+ if(!wires.some(w=>(w.a===sel&&w.b===id)||(w.a===id&&w.b===sel))){hist.push(JSON.stringify(wires));wires.push({a:sel,b:id,c:colorFor(sel,id)});}
+ sel=null;mark();changed();info(id)}
+const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
+svg.addEventListener('click',e=>{const p=e.target.closest('.pin');if(p){pick(p.dataset.id);return}const w=e.target.closest('.wire');if(w){hist.push(JSON.stringify(wires));const x=wires.splice(+w.dataset.i,1)[0];changed();$('#info').innerHTML=`Fil retiré : ${pname(x.a)} ↔ ${pname(x.b)}. « Annuler » le remet.`;return}sel=null;mark()});
+svg.addEventListener('keydown',e=>{const p=e.target.closest('.pin');if(p&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(p.dataset.id)}if(e.key==='Escape'){sel=null;mark()}});
+svg.addEventListener('focusin',e=>{const p=e.target.closest('.pin');if(p)info(p.dataset.id)});
+svg.addEventListener('pointermove',e=>{const p=e.target.closest('.pin');if(p&&p.dataset.id!==hov){hov=p.dataset.id;info(hov)}if(!p)hov=null;if(sel){const q=pt(e),A=P[sel];rub.setAttribute('d',`M${A.x} ${A.y}L${q.x.toFixed(1)} ${q.y.toFixed(1)}`)}});
+document.querySelectorAll('.sw button').forEach(b=>b.addEventListener('click',()=>{cur=b.dataset.c;document.querySelectorAll('.sw button').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
+$('#b-undo').addEventListener('click',()=>{if(!hist.length)return;wires=JSON.parse(hist.pop());changed()});
+$('#b-clear').addEventListener('click',()=>{if(!wires.length)return;hist.push(JSON.stringify(wires));wires=[];changed();$('#info').textContent='Tous les fils sont retirés. « Annuler » les remet.'});
+
+/* ---------- analyse du câblage ---------- */
+const INONLY=[34,35,36,39],STRAP=[2,5,12,15],U0=[1,3];
+const GRP=['Alimentation','GPS','LED verte','LED rouge','Buzzer','Bonus OLED','Câblage général'];
+function analyze(){
+ const par={};for(const id in P)par[id]=id;
+ const f=x=>par[x]===x?x:(par[x]=f(par[x]));
+ const u=(a,b)=>{a=f(a);b=f(b);if(a!==b)par[a]=b};
+ u('e:GNDL','e:GNDR');wires.forEach(w=>u(w.a,w.b));
+ const mem={};for(const id in P)(mem[f(id)]??=[]).push(id);
+ const used=id=>wires.some(w=>w.a===id||w.b===id);
+ const T=id=>{const seen={},out=[];for(const p of mem[f(id)]){const q=P[p];if(q.comp!=='esp')continue;const k=q.kind+(q.g??'');if(seen[k])continue;seen[k]=1;out.push({kind:q.kind,g:q.g,id:p,r:null})}return out};
+ const S=id=>{const out=T(id),seen=new Set(out.map(t=>t.kind+(t.g??'')));for(const p of mem[f(id)]){const c=P[p].comp;if(c!=='r1'&&c!=='r2')continue;const o=c+(p.endsWith(':a')?':b':':a');if(f(o)===f(id))continue;for(const t of T(o)){const k=t.kind+(t.g??'');if(seen.has(k))continue;seen.add(k);out.push({...t,r:c})}}return out};
+ const msgs=[],m=(lvl,grp,t)=>msgs.push({lvl,grp,t});
+ const roles={},role=(t,n)=>{if(t&&t.kind==='gpio')(roles[t.g]??=[]).push(n)};
+ let fatal=false;
+ const done=new Set();
+ for(const id in P){const r=f(id);if(done.has(r))continue;done.add(r);if(mem[r].length<2)continue;
+  const ts=T(id),h=k=>ts.some(t=>t.kind===k),gp=ts.filter(t=>t.kind==='gpio');
+  if(h('3v3')&&h('gnd')){fatal=true;m('err','Alimentation','Court-circuit entre 3V3 et GND : le régulateur chauffe et le port USB coupe l’alimentation.')}
+  if(h('vin')&&h('gnd')){fatal=true;m('err','Alimentation','Court-circuit entre VIN (5 V) et GND : le port USB coupe l’alimentation.')}
+  if(h('3v3')&&h('vin'))m('err','Alimentation','3V3 et VIN sont reliés : deux tensions différentes (3,3 V et 5 V) sur le même fil.');
+  if(gp.length&&(h('3v3')||h('gnd')||h('vin')))m('err','Câblage général',`${gp.map(GN).join(', ')} relié directement à ${ts.filter(t=>t.kind!=='gpio'&&t.kind!=='en').map(GN).join(' et ')} : dès que la broche passe à l’état opposé, c’est un court-circuit.`);
+  if(gp.length>1)m('err','Câblage général',`${gp.map(GN).join(' et ')} sont reliées entre elles par un fil.`);
+  if(h('en'))m('err','Câblage général','EN est la broche de réinitialisation : rien ne doit y être branché ici.');
+ }
+ for(const r of ['r1','r2'])if((used(r+':a')||used(r+':b'))&&f(r+':a')===f(r+':b'))m('err','Câblage général',`${NAME[r]} a ses deux pattes reliées : elle est court-circuitée et ne limite plus rien.`);
+ for(const l of ['lv','lr'])if(used(l+':A')&&f(l+':A')===f(l+':K'))m('err',NAME[l],`${NAME[l]} a son anode et sa cathode reliées : elle ne peut pas s’allumer.`);
+ if(used('bz:P')&&f('bz:P')===f('bz:N'))m('err','Buzzer','Le buzzer a ses deux bornes reliées : il ne peut pas sonner.');
+
+ /* GPS */
+ const gps={pow:false,gnd:false,rx:null,tx:null};const G='GPS';
+ {const t=T('g:VCC'),k=x=>t.some(y=>y.kind===x);
+  if(k('3v3')){gps.pow=true;m('ok',G,'VCC du GPS sur 3V3 : le module est alimenté.')}
+  else if(k('vin')){gps.pow=true;m('warn',G,'VCC du GPS sur VIN (5 V) : le module GY-NEO6MV2 l’accepte grâce à son régulateur, mais 3V3 suffit et garde tout le montage en 3,3 V.')}
+  else if(k('gnd'))m('err',G,'VCC du GPS relié à la masse : le module n’est pas alimenté.');
+  else if(k('gpio'))m('err',G,'Une broche GPIO ne fournit pas assez de courant pour alimenter le GPS : reliez VCC à 3V3.');
+  else m('err',G,'Le GPS n’est pas alimenté : reliez son VCC à la broche 3V3.');}
+ if(T('g:GND').some(t=>t.kind==='gnd')){gps.gnd=true;m('ok',G,'GND du GPS relié à la masse de l’ESP32 : les deux cartes ont la même référence.')}
+ else m('err',G,'La masse du GPS n’est pas reliée à celle de l’ESP32. Sans référence commune, les niveaux 0 et 1 de la liaison série ne veulent plus rien dire.');
+ {const t=T('g:TX'),gp=t.find(x=>x.kind==='gpio'),pw=t.find(x=>x.kind!=='gpio');
+  if(pw)m('err',G,`Le TX du GPS est relié à ${GN(pw)} : une sortie ne se branche jamais sur une alimentation.`);
+  else if(!gp)m('err',G,'Le TX du GPS n’est relié à aucune broche : l’ESP32 ne reçoit rien.');
+  else if(gp.g===16){gps.rx=16;role(gp,'la réception GPS');m('ok',G,'TX du GPS → RX2 (GPIO16) : liaison croisée correcte.')}
+  else if(gp.g===17)m('err',G,'TX du GPS relié à TX2 (GPIO17) : deux émetteurs face à face, aucune donnée ne passe. Le TX de l’un va sur le RX de l’autre.');
+  else if(U0.includes(gp.g))m('err',G,`TX du GPS sur ${GN(gp)} : l’UART0 est déjà occupé par l’USB et le moniteur série.`);
+  else{gps.rx=gp.g;role(gp,'la réception GPS');m('warn',G,`TX du GPS → ${GN(gp)} : possible, car l’ESP32 peut router l’UART2 sur presque toutes ses broches (le code est adapté), mais l’usage est RX2 = GPIO16.`)}}
+ {const t=T('g:RX'),gp=t.find(x=>x.kind==='gpio'),pw=t.find(x=>x.kind!=='gpio');
+  if(pw)m('err',G,`Le RX du GPS est relié à ${GN(pw)} au lieu d’une broche de données.`);
+  else if(!gp)m('info',G,'RX du GPS non câblé : facultatif ici, car on ne fait que lire. Ce fil servirait à configurer le module.');
+  else if(gp.g===17){gps.tx=17;role(gp,'l’émission vers le GPS');m('ok',G,'RX du GPS ← TX2 (GPIO17) : liaison croisée correcte.')}
+  else if(gp.g===16)m('err',G,'RX du GPS relié à RX2 (GPIO16) : deux récepteurs ensemble, rien ne circule dans ce sens.');
+  else if(INONLY.includes(gp.g))m('err',G,`RX du GPS sur ${GN(gp)} : cette broche est une entrée seule, elle ne peut pas émettre.`);
+  else if(U0.includes(gp.g))m('err',G,`RX du GPS sur ${GN(gp)} : l’UART0 est réservé à l’USB.`);
+  else{gps.tx=gp.g;role(gp,'l’émission vers le GPS');m('warn',G,`RX du GPS ← ${GN(gp)} : possible, mais l’usage est TX2 = GPIO17.`)}}
+
+ const out=(t,grp,what)=>{const g=t.g;
+  if(U0.includes(g)){m('err',grp,`${what} sur ${GN(t)} : l’UART0 est déjà utilisé par l’USB et le moniteur série.`);return false}
+  if(INONLY.includes(g)){m('err',grp,`${what} sur ${GN(t)} : c’est une entrée seule, elle ne peut pas commander une sortie.`);return false}
+  if(g===12)m('warn',grp,`${GN(t)} fixe la tension de la flash au démarrage : à éviter, un niveau haut au reset peut empêcher la carte de démarrer.`);
+  else if(STRAP.includes(g))m('warn',grp,`${GN(t)} est une broche de démarrage (strapping) : ça fonctionne, mais on l’évite quand d’autres broches sont libres.`);
+  return true};
+
+ const two=(A,K,name,isLed)=>{
+  if(!used(A)&&!used(K)){m('err',name,`${name} non câblé${isLed?'e':''}.`);return{st:'none'}}
+  const a=S(A),k=S(K);
+  if(a.length>1||k.length>1){m('err',name,`${name} : une ${isLed?'patte':'borne'} est reliée à plusieurs broches à la fois.`);return{st:'bad'}}
+  const x=a[0],y=k[0];
+  if(!x||!y){m('err',name,isLed?`${name} : circuit incomplet, il faut relier l’anode (A) et la cathode (K).`:`${name} : circuit incomplet, reliez la borne + et la borne −.`);return{st:'none'}}
+  const R=x.r||y.r,X=x.kind,Y=y.kind;
+  if(X==='en'||Y==='en')return{st:'bad'};
+  if(X==='vin'||Y==='vin'){m('err',name,`${name} sur VIN : c’est du 5 V, alors que l’ESP32 travaille en 3,3 V. Passez par une broche GPIO.`);return{st:'bad'}}
+  if((X==='gpio'&&Y==='gnd')||(X==='3v3'&&Y==='gpio')){
+   const t=X==='gpio'?x:y,low=X==='3v3';
+   if(!out(t,name,name))return{st:'bad'};
+   role(t,name);
+   if(isLed&&!R){m('err',name,`${name} sans résistance : rien ne limite le courant, la LED grille et la broche ${GN(t)} souffre. Ajoutez la résistance de 220 Ω en série.`);return{st:'burn',g:t.g,low}}
+   if(isLed)m('ok',name,low?`${name} câblée en logique inversée (3V3 → LED → ${GN(t)}) : elle s’allume quand la broche est à LOW. Le code en tient compte.`:`${name} commandée par ${GN(t)}, avec sa résistance en série et la cathode vers GND.`);
+   else{m('ok',name,low?`Buzzer commandé en logique inversée par ${GN(t)} : il sonne quand la broche est à LOW.`:`Buzzer : + sur ${GN(t)}, − sur GND.`);m('info',name,'Sur un vrai montage, un buzzer qui consomme plus d’une vingtaine de mA se commande par un transistor. Ici, on le suppose assez sobre.')}
+   return{st:'ok',g:t.g,low}}
+  if((X==='gnd'&&(Y==='gpio'||Y==='3v3'))||(X==='gpio'&&Y==='3v3')){
+   m('err',name,isLed?`${name} montée à l’envers : l’anode (A, patte longue) va du côté de la broche ou du 3V3, la cathode (K, côté méplat) du côté de GND. Une LED ne laisse passer le courant que dans un sens.`:'Buzzer branché à l’envers : un buzzer actif est polarisé, la borne + va vers la commande, la − vers GND. Inversé, il reste muet.');
+   const t=[x,y].find(q=>q.kind==='gpio');if(t)role(t,name);return{st:'rev'}}
+  if(X==='3v3'&&Y==='gnd'){m('err',name,isLed?`${name} entre 3V3 et GND : elle reste allumée en permanence, l’ESP32 ne la commande pas.`:'Buzzer entre 3V3 et GND : il sonne sans arrêt, l’ESP32 ne le commande pas.');return{st:isLed&&!R?'burn':'always'}}
+  m('err',name,`${name} : montage non reconnu, vérifiez où vont ses deux ${isLed?'pattes':'bornes'}.`);return{st:'bad'}};
+ const lv=two('lv:A','lv:K','LED verte',true),lr=two('lr:A','lr:K','LED rouge',true),bz=two('bz:P','bz:N','Buzzer',false);
+
+ /* OLED */
+ let oled=false;
+ if(['o:GND','o:VCC','o:SCL','o:SDA'].some(used)){const O='Bonus OLED';let n=0;
+  const v=T('o:VCC');
+  if(v.some(t=>t.kind==='3v3')){n++;m('ok',O,'VCC de l’écran sur 3V3.')}
+  else if(v.some(t=>t.kind==='vin')){n++;m('warn',O,'VCC de l’écran sur VIN : la plupart des modules SSD1306 l’acceptent, mais 3V3 suffit.')}
+  else m('err',O,'L’écran n’est pas alimenté : VCC sur 3V3.');
+  if(T('o:GND').some(t=>t.kind==='gnd')){n++;m('ok',O,'GND de l’écran à la masse.')}else m('err',O,'GND de l’écran non relié à la masse.');
+  for(const [p,def,oth,nm] of [['o:SDA',21,22,'SDA'],['o:SCL',22,21,'SCL']]){const t=T(p).find(x=>x.kind==='gpio');
+   if(!t)m('err',O,`${nm} de l’écran non câblé à une broche GPIO.`);
+   else if(t.g===def){n++;role(t,`l’écran (${nm})`);m('ok',O,`${nm} sur ${GN(t)} : broche I2C par défaut.`)}
+   else if(t.g===oth)m('err',O,`${nm} sur ${GN(t)} : SDA et SCL sont inversés (SDA = GPIO21, SCL = GPIO22).`);
+   else if(INONLY.includes(t.g)||U0.includes(t.g))m('err',O,`${nm} sur ${GN(t)} : le bus I2C a besoin d’une broche libre qui peut aussi émettre.`);
+   else{n++;role(t,`l’écran (${nm})`);m('warn',O,`${nm} sur ${GN(t)} : possible avec Wire.begin(SDA, SCL), mais 21 et 22 sont les broches par défaut.`)}}
+  oled=n===4}
+
+ for(const g in roles)if(roles[g].length>1){m('err','Câblage général',`GPIO${g} sert à la fois à ${roles[g].join(' et ')}.`);for(const o of [lv,lr,bz])if(o.g==g)o.st='bad'}
+ msgs.sort((a,b)=>GRP.indexOf(a.grp)-GRP.indexOf(b.grp));
+ gps.data=gps.pow&&gps.rx!=null;gps.garble=gps.data&&!gps.gnd;
+ const score=[gps.pow,gps.gnd,gps.rx!=null,lv.st==='ok',lr.st==='ok',bz.st==='ok'].filter(Boolean).length;
+ return{msgs,fatal,score,gps,lv,lr,bz,oled}}
+
+const LV={ok:'Correct',warn:'À revoir',err:'Erreur',info:'Info'};
+function showDiag(){const an=analyze();checks++;checked=true;save();$('#stale').hidden=true;
+ const e=an.msgs.filter(x=>x.lvl==='err').length,w=an.msgs.filter(x=>x.lvl==='warn').length;
+ $('#score').textContent=an.fatal?'Danger':`${an.score} / 6`;
+ $('#sumtxt').textContent=!wires.length?'Aucun fil posé pour l’instant.':an.fatal?'Court-circuit : à corriger avant toute mise sous tension.':an.score===6&&!e?`Montage conforme au cahier des charges${w?`, avec ${w} point${w>1?'s':''} à revoir`:''}.${an.oled?' Bonus OLED réussi.':''}`:`fonctions câblées correctement. ${e} erreur${e>1?'s':''}, ${w} point${w>1?'s':''} à revoir.`;
+ $('#msgs').innerHTML=an.msgs.map(x=>`<li><span class="tag t-${x.lvl}">${LV[x.lvl]}</span><span><b>${x.grp}</b> · ${x.t}</span></li>`).join('');
+ const s=document.getElementById('diagnostic');s.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+$('#b-check').addEventListener('click',showDiag);
+
+/* ---------- code généré ---------- */
+function code(an){const pg=o=>o&&o.g!=null?String(o.g):'??';
+ const lvp=pg(an.lv),lrp=pg(an.lr),bzp=pg(an.bz),rx=an.gps.rx!=null?String(an.gps.rx):'??',tx=an.gps.tx!=null?String(an.gps.tx):'17';
+ const c=(v,t)=>v==='??'?'   // à câbler':t;const on=o=>o&&o.low?'LOW ':'HIGH';
+ return `// Balise GPS antivol - code correspondant à votre câblage
+#include <TinyGPS++.h>
+
+#define GPS_RX     ${rx.padEnd(4)}${c(rx,'// broche de l’ESP32 qui reçoit le TX du GPS')}
+#define GPS_TX     ${tx.padEnd(4)}${an.gps.tx!=null?'// broche de l’ESP32 qui émet vers le RX du GPS':'// RX du GPS non câblé : facultatif'}
+#define LED_VERTE  ${lvp.padEnd(4)}${c(lvp,'')}
+#define LED_ROUGE  ${lrp.padEnd(4)}${c(lrp,'')}
+#define BUZZER     ${bzp.padEnd(4)}${c(bzp,'')}
+#define ALLUME_VERTE  ${on(an.lv)}   // LOW si la LED est câblée en logique inversée
+#define ALLUME_ROUGE  ${on(an.lr)}
+#define SONNE         ${on(an.bz)}
+#define ECHO_NMEA  ${$('#raw').checked?'true ':'false'}  // true : recopie les trames brutes
+
+const double DEPOT_LAT = ${DLAT.toFixed(6)};
+const double DEPOT_LON = ${DLON.toFixed(6)};
+const double RAYON_M   = ${RAY.toFixed(1)};
+
+TinyGPSPlus gps;
+
+void setup() {
+  Serial.begin(115200);
+  Serial2.begin(9600, SERIAL_8N1, GPS_RX, GPS_TX);
+  pinMode(LED_VERTE, OUTPUT);
+  pinMode(LED_ROUGE, OUTPUT);
+  pinMode(BUZZER, OUTPUT);
+  digitalWrite(LED_VERTE, !ALLUME_VERTE);
+  digitalWrite(LED_ROUGE, !ALLUME_ROUGE);
+  digitalWrite(BUZZER, !SONNE);
+  Serial.println("Balise GPS - demarrage");
+}
+
+void loop() {
+  while (Serial2.available()) {
+    char c = Serial2.read();
+    if (ECHO_NMEA) Serial.write(c);
+    gps.encode(c);
+  }
+
+  if (gps.location.isUpdated()) {
+    double d = TinyGPSPlus::distanceBetween(
+      gps.location.lat(), gps.location.lng(), DEPOT_LAT, DEPOT_LON);
+    bool dedans = (d <= RAYON_M);
+    digitalWrite(LED_VERTE, dedans ? ALLUME_VERTE : !ALLUME_VERTE);
+    digitalWrite(LED_ROUGE, dedans ? !ALLUME_ROUGE : ALLUME_ROUGE);
+    digitalWrite(BUZZER,    dedans ? !SONNE : SONNE);
+    Serial.printf("Lat %.6f  Lon %.6f  %4.0f m  %s\\n",
+      gps.location.lat(), gps.location.lng(), d,
+      dedans ? "dans la zone" : "HORS ZONE");
+  }
+
+  static unsigned long dernier = 0;
+  if (millis() - dernier > 5000) {
+    dernier = millis();
+    if (gps.charsProcessed() < 10)
+      Serial.println("Aucune donnee GPS recue : verifiez le cablage");
+    else if (gps.failedChecksum() > 0 && !gps.location.isValid())
+      Serial.println("Trames GPS illisibles (somme de controle fausse)");
+  }
+}`}
+const copy=(txt,el,okMsg)=>{const done=m=>{if(el)el.textContent=m};try{navigator.clipboard.writeText(txt).then(()=>done(okMsg),()=>done('Copie refusée : sélectionnez le texte puis Ctrl+C.'))}catch(e){done('Copie refusée : sélectionnez le texte puis Ctrl+C.')}};
+$('#b-copy-code').addEventListener('click',e=>{copy($('#code').textContent,e.currentTarget,'Code copié')});
+
+/* ---------- géographie et NMEA ---------- */
+const DLAT=45.8315,DLON=1.2578,RAY=300;
+const toLL=(x,y)=>[DLAT+y/111320,DLON+x/(111320*Math.cos(DLAT*Math.PI/180))];
+const dist=(a1,o1,a2,o2)=>{const r=Math.PI/180,dl=(a2-a1)*r,dn=(o2-o1)*r,h=Math.sin(dl/2)**2+Math.cos(a1*r)*Math.cos(a2*r)*Math.sin(dn/2)**2;return 2*6371000*Math.asin(Math.sqrt(h))};
+const pos=t=>{const a=Math.PI+t*2*Math.PI/48;return[150+380*Math.cos(a),220*Math.sin(a)]};
+const cs=s=>{let c=0;for(const ch of s)c^=ch.charCodeAt(0);return c.toString(16).toUpperCase().padStart(2,'0')};
+const dm=(v,w)=>{const a=Math.abs(v),d=Math.floor(a);return String(d).padStart(w,'0')+((a-d)*60).toFixed(4).padStart(7,'0')};
+const hms=s=>{const z=13*3600+45*60+s;return[Math.floor(z/3600)%24,Math.floor(z/60)%60,z%60].map(n=>String(n).padStart(2,'0')).join('')};
+const gga=(la,lo,s)=>{const b=`GPGGA,${hms(s)}.00,${dm(la,2)},N,${dm(lo,3)},E,1,08,0.9,285.0,M,49.0,M,,`;return `$${b}*${cs(b)}`};
+const rmc=(la,lo,s,kn,crs)=>{const b=`GPRMC,${hms(s)}.00,A,${dm(la,2)},N,${dm(lo,3)},E,${kn.toFixed(2)},${crs.toFixed(1)},111226,,,A`;return `$${b}*${cs(b)}`};
+
+/* ---------- carte ---------- */
+const map=$('#map');
+let grid='';for(let x=-300;x<=600;x+=100)grid+=`<line x1="${x}" y1="-300" x2="${x}" y2="300"/>`;for(let y=-200;y<=200;y+=100)grid+=`<line x1="-330" y1="${y}" x2="630" y2="${y}"/>`;
+const MBASE=`<rect x="-330" y="-300" width="960" height="600" fill="var(--mapbg)"/><g stroke="var(--line)" stroke-width="2">${grid}</g><circle r="300" fill="var(--or)" fill-opacity=".13" stroke="var(--or)" stroke-width="5" stroke-dasharray="18 12"/><rect x="-14" y="-14" width="28" height="28" fill="var(--or)"/><text x="24" y="-20" class="mt">Dépôt</text><text x="-310" y="-262" class="mt">Zone autorisée : 300 m</text><path d="M-310 270h100" stroke="var(--ink)" stroke-width="6"/><text x="-310" y="252" class="mt">100 m</text><text x="610" y="-262" text-anchor="end" class="mt">N ↑</text>`;
+function drawMap(x,y,trail){map.innerHTML=MBASE+`<polyline points="${trail.map(p=>`${p[0].toFixed(0)},${(-p[1]).toFixed(0)}`).join(' ')}" fill="none" stroke="var(--soft)" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round"/><circle cx="${x.toFixed(0)}" cy="${(-y).toFixed(0)}" r="18" fill="var(--ink)"/><circle cx="${x.toFixed(0)}" cy="${(-y).toFixed(0)}" r="7" fill="var(--or)"/><text x="${(x+26).toFixed(0)}" y="${(-y+10).toFixed(0)}" class="mt">vélo</text>`}
+
+/* ---------- simulation ---------- */
+const sim={on:false,t:0,timer:0,trail:[],burnt:{}};
+const mon=$('#mon');
+const log=s=>{const lines=(mon.textContent+'\n'+s).split('\n');mon.textContent=lines.slice(-220).join('\n').replace(/^\n/,'');mon.scrollTop=mon.scrollHeight};
+let actx=null;
+const audio=()=>{try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();actx.resume?.()}catch(e){actx=null}};
+const beep=()=>{if(!actx||!$('#snd').checked)return;try{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=2300;g.gain.value=.05;o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.15)}catch(e){}};
+$('#snd').addEventListener('change',()=>{if($('#snd').checked)audio()});
+$('#raw').addEventListener('change',()=>{$('#code').textContent=code(analyze())});
+const status=(a,b,col)=>{const z=$('#zst');z.textContent=a;z.style.color=col||'';$('#zsub').textContent=b};
+function setLed(l,o,want){const el=$('#'+l+'-g');let lit=false;
+ if(o.st==='ok')lit=want;else if(o.st==='always')lit=true;
+ else if(o.st==='burn'){if(!sim.burnt[l]&&(want||o.g==null||true)){lit=true;sim.burnt[l]=1}}
+ el.classList.toggle('burnt',o.st==='burn'&&!lit&&!!sim.burnt[l]);el.classList.toggle('on',lit)}
+const junk=()=>{const c='¤ÿ#@~%&$*?¿Ø÷±§xQ0';let s='';for(let i=0;i<22+Math.random()*18;i++)s+=c[Math.floor(Math.random()*c.length)];return s};
+function tick(){const an=analyze();sim.t++;const [x,y]=pos(sim.t),[px,py]=pos(sim.t-1);const [la,lo]=toLL(x,y);const d=dist(la,lo,DLAT,DLON),inside=d<=RAY;
+ sim.trail.push([x,y]);if(sim.trail.length>40)sim.trail.shift();drawMap(x,y,sim.trail);
+ const g=an.gps,raw=$('#raw').checked;let known=false;
+ if(an.fatal){stop();return}
+ if(g.data&&!g.garble){known=true;
+  if(raw){const dx=x-px,dy=y-py,sp=Math.hypot(dx,dy)/10,crs=(Math.atan2(dx,dy)*180/Math.PI+360)%360;log(rmc(la,lo,sim.t*10,sp*1.94384,crs));log(gga(la,lo,sim.t*10))}
+  log(`Lat ${la.toFixed(6)}  Lon ${lo.toFixed(6)}  ${String(Math.round(d)).padStart(4)} m  ${inside?'dans la zone':'HORS ZONE'}`);
+  status(inside?'Dans la zone':'Hors zone',`La balise situe le vélo à ${Math.round(d)} m du dépôt.`,inside?'var(--ok)':'var(--err)')}
+ else if(g.data){if(raw)log(junk());if(sim.t%5===0)log('Trames GPS illisibles (somme de controle fausse)');status('Position inconnue','Des caractères arrivent, mais ils sont illisibles.','var(--warn)')}
+ else{if(sim.t%5===0)log('Aucune donnee GPS recue : verifiez le cablage');status('Position inconnue','La balise ne reçoit aucune donnée du GPS.','var(--warn)')}
+ setLed('lv',an.lv,known&&inside);setLed('lr',an.lr,known&&!inside);
+ const bon=(an.bz.st==='ok'&&known&&!inside)||an.bz.st==='always';$('#bz-g').classList.toggle('on',bon);if(bon)beep()}
+function stop(){clearInterval(sim.timer);sim.on=false;$('#b-power').textContent='Mettre sous tension';['lv-g','lr-g','bz-g'].forEach(i=>$('#'+i).classList.remove('on'));if(!$('#esp-body').classList.contains('fault'))status('Carte hors tension','Ce que la balise sait de la position du vélo.')}
+$('#b-power').addEventListener('click',()=>{if(sim.on){stop();log('(alimentation coupée)');return}
+ const an=analyze();sim.t=0;sim.trail=[];sim.burnt={};['lv-g','lr-g'].forEach(i=>$('#'+i).classList.remove('burnt'));mon.textContent='';
+ if($('#snd').checked)audio();
+ if(an.fatal){$('#esp-body').classList.add('fault');log('(rien : la carte ne démarre pas)');status('Court-circuit','Le port USB coupe l’alimentation. Corrigez le câblage avant de réessayer.','var(--err)');$('#info').textContent='Court-circuit : la carte ne démarre pas. Lancez « Vérifier le câblage » pour trouver le fil fautif.';return}
+ sim.on=true;$('#b-power').textContent='Couper l’alimentation';
+ log('rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)');log('Balise GPS - demarrage');
+ $('#info').textContent='Carte sous tension. Le moniteur série et la carte de la zone sont dans la partie Simulation, plus bas.';
+ tick();sim.timer=setInterval(tick,1000)});
+
+/* ---------- défi trame ---------- */
+const Q={la:45.83312,lo:1.26144};
+const qb=`GPGGA,134512.00,${dm(Q.la,2)},N,${dm(Q.lo,3)},E,1,09,1.1,287.4,M,49.0,M,,`;
+$('#trame').textContent=`$${qb}*${cs(qb)}`;
+const num=s=>parseFloat(String(s).replace(',','.').trim());
+const fb=(id,ok,t)=>{const e=$('#f-'+id);e.className='fb '+(ok?'ok':'ko');e.textContent=t;return ok};
+$('#b-quiz').addEventListener('click',()=>{const r=[];
+ const la=num($('#q-la').value),lo=num($('#q-lo').value);
+ r.push(['latitude',Math.abs(la-Q.la)<5e-4?fb('la',1,'Juste : 45 + 49,9872 ÷ 60.'):fb('la',0,Math.abs(la-45.499872)<1e-3?'Vous avez lu 4549.9872 comme un nombre décimal : après les degrés viennent des minutes. Divisez-les par 60.':'Pas encore : latitude = degrés + minutes ÷ 60.')]);
+ r.push(['longitude',Math.abs(lo-Q.lo)<5e-4?fb('lo',1,'Juste : 1 + 15,6864 ÷ 60.'):fb('lo',0,Math.abs(lo-1.156864)<1e-3?'Les chiffres après les degrés sont des minutes : divisez-les par 60.':'Pas encore : la longitude a 3 chiffres de degrés (dddmm.mmmm).')]);
+ r.push(['satellites',parseInt($('#q-sat').value,10)===9?fb('sat',1,'Juste.'):fb('sat',0,'Cherchez le champ qui suit la qualité du fix (le « 1 »).')]);
+ r.push(['heure',$('#q-h').value.replace(/\D/g,'')==='134512'?fb('h',1,'Juste : 13:45:12 UTC, soit 14:45:12 à Paris en hiver.'):fb('h',0,'C’est le premier champ, au format hhmmss.ss, en temps universel.')]);
+ const dd=Math.round(dist(Q.la,Q.lo,DLAT,DLON));
+ r.push(['zone',$('#q-z').value==='non'?fb('z',1,`Juste : le point est à environ ${dd} m du dépôt.`):fb('z',0,$('#q-z').value?'Calculez la distance au dépôt (45,8315 ; 1,2578) : elle dépasse 300 m.':'Choisissez une réponse.')]);
+ const k=r.filter(x=>x[1]).length;$('#f-all').className='fb '+(k===5?'ok':'ko');$('#f-all').textContent=`${k} / 5 réponses justes.`;
+ quizTxt=`${k}/5 (${r.map(x=>x[0]+' '+(x[1]?'juste':'faux')).join(', ')})`;save()});
+
+/* ---------- compte rendu ---------- */
+function report(){const an=analyze(),e=an.msgs.filter(x=>x.lvl==='err').length,w=an.msgs.filter(x=>x.lvl==='warn').length;
+ const ws=wires.map(x=>P[x.a].comp==='esp'&&P[x.b].comp!=='esp'?[x.b,x.a]:[x.a,x.b]).map(([a,b])=>`  - ${pname(a)} ↔ ${pname(b)}`).sort();
+ return [`COMPTE RENDU - Balise GPS antivol (ESP32)`,`Binôme : ${$('#cr-noms').value.trim()||'—'}`,`Groupe : ${$('#cr-grp').value.trim()||'—'}`,`Date : ${new Date().toLocaleDateString('fr-FR')}`,'',`Câblage (${wires.length} fil${wires.length>1?'s':''}) :`,...ws,'',an.fatal?'Diagnostic : COURT-CIRCUIT':`Diagnostic : ${an.score}/6 fonctions correctes, ${e} erreur${e>1?'s':''}, ${w} point${w>1?'s':''} à revoir${an.oled?', bonus OLED réussi':''}`,`Vérifications demandées : ${checks}`,...an.msgs.filter(x=>x.lvl==='err'||x.lvl==='warn').map(x=>`  - [${LV[x.lvl]}] ${x.grp} : ${x.t}`),'',`Défi trame : ${quizTxt||'non fait'}`,'','Justification des choix de broches :',$('#cr-j').value.trim()||'—'].join('\n')}
+$('#b-cr').addEventListener('click',()=>{$('#cr-out').textContent=report();$('#cr-msg').textContent=''});
+$('#b-cr-copy').addEventListener('click',()=>{const t=report();$('#cr-out').textContent=t;copy(t,$('#cr-msg'),'Compte rendu copié.')});
+['cr-noms','cr-grp','cr-j'].forEach(i=>$('#'+i).addEventListener('input',save));
+
+/* ---------- démarrage ---------- */
+const boot=d=>{let s=null;try{s=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+ const ok=a=>Array.isArray(a)?a.filter(w=>w&&P[w.a]&&P[w.b]):[];
+ if(d&&Array.isArray(d.wires))wires=ok(d.wires);else if(s)wires=ok(s.wires);
+ if(s){$('#cr-noms').value=s.noms||'';$('#cr-grp').value=s.grp||'';$('#cr-j').value=s.j||'';checks=s.checks||0;quizTxt=s.quizTxt||''}
+ drawWires();$('#code').textContent=code(analyze());const [x,y]=pos(0);drawMap(x,y,[])};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

@@ -11,3 +11,4 @@ par Christophe Gentil
 - [Oui, et… à Londres (jeu)](https://chrgentil87.github.io/impro-saint-junien/oui-et-londres.html)
 - [Xavier sous tension (jeu d'aventure)](https://chrgentil87.github.io/impro-saint-junien/xavier-sous-tension.html)
 - [Melwane, objectif F1 (jeu d'aventure)](https://chrgentil87.github.io/impro-saint-junien/melwane-f1.html)
+- [Câblage ESP32 : balise GPS antivol (activité élèves ingénieurs)](https://chrgentil87.github.io/impro-saint-junien/cablage-esp32-balise-gps.html)
