@@ -411,7 +411,8 @@ let best=null;
 const boot=dat=>{if(dat&&dat.best>0&&(!best||dat.best<best))best=dat.best;$('best').textContent=best?fmt(best):'—'};
 const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+s.toFixed(2).padStart(5,'0')};
 /* ---------- Joueur et classement partagé (Google Sheets via Apps Script) ---------- */
-const SCORE_URL='https://script.google.com/macros/s/AKfycbxGrNhQXXwKqv9NRwwdW2jUBQYdns6eydo8DIJ9z1at1CnZw9-3uDkgDIlheZjiEqcJJA/exec';
+const SCORE_URL=((s,k)=>[...atob([...s].reverse().join(''))].map((c,i)=>String.fromCharCode(c.charCodeAt(0)^k.charCodeAt(i%k.length))).join(''))('CNyCmgBJm8DDBQ2LZkhUNAAPrchSCYAcaw1GvEwMQIjEy1EXmwzKI5kIKYSAWIQE2EyYTkRcgFwGC0jPYAjAIAUP0QyB+MVALECVcogPu8lUpBALFZQDYAUHOVSXmslADoBCeVlNaEDVWMkWVNQUycwK','CsF!poule7');
+let tok=null;
 const pin=$('pname');
 const clean=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,7);
 let pname='';try{pname=clean(localStorage.getItem('csf-name')||'')}catch(e){}
@@ -430,7 +431,7 @@ function showTicker(top){const t=$('ticker');if(!top){t.hidden=true;return}t.hid
 api({action:'top'}).then(r=>showTicker(r.top||[])).catch(()=>showTicker(null));
 function sendScore(){if(!SCORE_URL){$('rnet').innerHTML='';return}
   $('rnet').innerHTML='<div>Envoi au classement…</div>';
-  api({action:'add',name:pname,time:P.fin.toFixed(2)}).then(r=>{if(!r.ok)throw new Error(r.error||'refus');
+  Promise.resolve(tok).then(t=>api({action:'add',name:pname,time:P.fin.toFixed(2),pen:P.pen,tok:t||''})).then(r=>{if(!r.ok){$('rnet').innerHTML='<div>Temps non validé par le classement.</div>';return}
     const l=[];
     if(r.prev==null)l.push('Premier temps enregistré pour '+esc(pname)+' !');
     else if(r.improved)l.push('Record perso battu ! Ancien : '+fmt(+r.prev));
@@ -450,7 +451,7 @@ const zone=n=>{for(const z of['idle','elanZone','driveZone'])$(z).classList.togg
 const toast=(t)=>{const e=$('toast');e.textContent=t;e.classList.remove('show');void e.offsetWidth;e.classList.add('show')};
 const lamps=[...document.querySelectorAll('.lamp')];
 
-function reset(){Object.assign(P,{st:'lights',s:1,d:0,v:0,lat:0,air:false,t:0,pen:0,top:0,jump:0,taps:0,lt:0,lit:0,off:5.2+Math.random()*1.3,el:5,ct:0,hitCD:0,shake:0,bob:0,fin:0,hens:0,guard:0});placeChickens();cotT=0;$('roast').classList.remove('show');$('ehint').textContent='Tape le plus vite possible !';
+function reset(){tok=SCORE_URL?api({action:'start'}).then(r=>r.t||'').catch(()=>''):null;Object.assign(P,{st:'lights',s:1,d:0,v:0,lat:0,air:false,t:0,pen:0,top:0,jump:0,taps:0,lt:0,lit:0,off:5.2+Math.random()*1.3,el:5,ct:0,hitCD:0,shake:0,bob:0,fin:0,hens:0,guard:0});placeChickens();cotT=0;$('roast').classList.remove('show');$('ehint').textContent='Tape le plus vite possible !';
   keys.L=keys.R=keys.B=0;document.querySelectorAll('.on.dir,.on.brk').forEach(b=>b.classList.remove('on'));
   lamps.forEach(l=>l.classList.remove('on'));$('lights').classList.add('show');$('result').classList.remove('show');
   $('idle').innerHTML='<span>Attends <b>l\'extinction des feux</b>…</span>';zone('idle');$('pen').textContent=''}
