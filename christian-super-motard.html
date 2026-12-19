@@ -135,6 +135,10 @@ h1 span{color:var(--o)}
 @keyframes up{from{opacity:0;transform:translateY(16px)}}
 .go{min-width:220px;height:64px;border-radius:999px;background:var(--o);color:#000;font-size:28px;font-weight:900;font-style:italic;box-shadow:0 6px 0 #9a3f00;animation:up .6s 1.2s both}
 .go:active{transform:translateY(4px);box-shadow:0 2px 0 #9a3f00}
+.row{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;animation:up .6s 1.2s both}
+.row{flex-wrap:nowrap;gap:12px}.row .go{animation:none;min-width:0;width:min(46vw,190px);padding:0 10px}
+.royere{position:relative;flex:none;width:min(36vw,140px);height:min(18vw,70px);background:#fff;border:7px solid #d0140f;border-radius:4px;display:grid;place-items:center;color:#111;font:700 clamp(15px,5vw,21px)/1 "Arial Narrow",Arial,sans-serif;letter-spacing:.5px;box-shadow:0 6px 0 #555,0 10px 24px #000a;transform:rotate(-3deg)}
+.royere::after{content:"";position:absolute;inset:0;background:linear-gradient(to top right,transparent calc(50% - 5px),#d0140f calc(50% - 5px) calc(50% + 5px),transparent calc(50% + 5px))}
 #result{background:#000b;display:none}
 #result.show{display:grid}
 #result .card{background:var(--k);border:4px solid var(--o);border-radius:22px;padding:22px 20px;width:min(92vw,380px)}
@@ -173,7 +177,7 @@ h1 span{color:var(--o)}
     <h1>Christian, le super motard <span>a 60 ans</span></h1>
     <p class="sub">Course de La Royère</p>
     <p class="how">Feux éteints : débride la moto en tapant <b>DÉBRIDAGE</b> le plus vite possible pendant 5 s. Ensuite : ← → pour tourner, <b>ACCÉLÉRER</b> et <b>FREIN</b>. La route est étroite, les épingles ne pardonnent pas.</p>
-    <button class="go" id="go">DÉPART</button>
+    <div class="row"><button class="go" id="go">DÉPART</button><div class="royere" role="img" aria-label="Panneau de sortie de La Royère, barré">LA ROYÈRE</div></div>
   </div>
 </div>
 <div id="result" class="over">
@@ -297,12 +301,12 @@ const entryT=town(false),exitT=town(true);
 const chevT=(dir)=>ctex(256,128,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle='#d0140f';for(let i=0;i<3;i++){const cx=50+i*78;x.beginPath();
   if(dir>0){x.moveTo(cx-22,14);x.lineTo(cx+12,64);x.lineTo(cx-22,114);x.lineTo(cx+2,114);x.lineTo(cx+36,64);x.lineTo(cx+2,14)}else{x.moveTo(cx+22,14);x.lineTo(cx-12,64);x.lineTo(cx+22,114);x.lineTo(cx-2,114);x.lineTo(cx-36,64);x.lineTo(cx-2,14)}x.fill()}});
 const chevR=chevT(1),chevL=chevT(-1);
-function board(s,sg,tex,w,h,up,off){const g=new THREE.Group(),base=at(Y,s)-.05,p=posAt(s,sg*off,base);
+function board(s,sg,tex,w,h,up,off,hang){const g=new THREE.Group(),base=at(Y,s)-.05,p=posAt(s,sg*off,base);
   const pl=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex}));pl.position.set(0,up+h/2,0);g.add(pl);
   const bk=new THREE.Mesh(new THREE.PlaneGeometry(w,h),postM);bk.rotation.y=Math.PI;bk.position.set(0,up+h/2,-.01);g.add(bk);
-  const pt=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,up+h,6),postM);pt.position.set(0,(up+h)/2,-.04);g.add(pt);
-  g.position.copy(p);const t=posAt(s-30,sg*off*.3,base);g.lookAt(t.x,base,t.z);scene.add(g)}
-board(32,1,exitT,1.7,.85,1.2,W+1.1);
+  const pt=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,hang?.4:up+h,6),postM);pt.position.set(0,hang?up+h+.2:(up+h)/2,-.04);g.add(pt);
+  g.position.copy(p);const t=hang?posAt(s-30,sg*off,base):posAt(s-30,sg*off*.3,base);g.lookAt(t.x,base,t.z);scene.add(g)}
+board(8,1,exitT,1.5,.75,2.85,W-.05,true);
 board(600,1,entryT,1.7,.85,1.2,W+1.1);
 board(792,1,exitT,1.7,.85,1.2,W+1.1);
 board(FIN-162,1,entryT,1.7,.85,1.2,W+1.1);
