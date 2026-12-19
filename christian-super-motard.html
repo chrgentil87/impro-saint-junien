@@ -157,6 +157,7 @@ h1 span{color:var(--o)}
       <path d="M40 70 120 76l20-14h74l12 22-20 26h-62l-30 4z" fill="#0d0d0d"/>
       <path d="M144 62c18-12 52-14 74-4l8 26-82 4z" fill="#141414"/>
       <path d="M150 64c18-8 44-9 62-2" stroke="#ff6a00" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <text x="184" y="81" font-family="Arial,sans-serif" font-weight="900" font-style="italic" font-size="15" text-anchor="middle" fill="#fff" transform="rotate(-3 184 78)">Kawa 900</text>
       <path d="M40 70 128 66" stroke="#2c2c2c" stroke-width="9" stroke-linecap="round"/>
       <path d="M240 88c20-10 44-6 58 6l-6 6c-14-8-30-10-46-4z" fill="#0d0d0d"/>
       <ellipse cx="88" cy="92" rx="22" ry="14" fill="#fff"/><text x="88" y="99" font-family="Arial,sans-serif" font-weight="900" font-style="italic" font-size="20" text-anchor="middle" fill="#000">60</text>
@@ -306,6 +307,15 @@ function arch(s,tex){const g=new THREE.Group(),o=W+.9;
 arch(8,ctex(768,160,(x,w,h)=>{x.fillStyle='#0b0b0c';x.fillRect(0,0,w,h);x.fillStyle='#ff6a00';x.fillRect(0,h-16,w,16);x.fillStyle='#fff';x.textAlign='center';x.font='italic 900 100px Arial,sans-serif';x.fillText('DÉPART',w/2,112)}));
 arch(FIN,ctex(768,160,(x,w,h)=>{const s=h/4;for(let i=0;i*s<w;i++)for(let j=0;j<4;j++){x.fillStyle=(i+j)%2?'#000':'#fff';x.fillRect(i*s,j*s,s,s)}x.fillStyle='#ff6a00';x.fillRect(w/2-270,18,540,h-36);x.fillStyle='#000';x.textAlign='center';x.font='italic 900 96px Arial,sans-serif';x.fillText('ARRIVÉE',w/2,114)}));
 
+// marquages au sol « GO CHRISTIAN »
+{const t=ctex(512,1024,(x,w,h)=>{x.fillStyle=x.strokeStyle='#f6f6f2';x.lineWidth=7;x.lineJoin='round';x.textAlign='center';x.save();x.scale(1,3.2);
+    x.font='900 150px Arial,sans-serif';x.fillText('GO',w/2,128);x.strokeText('GO',w/2,128);
+    x.font='900 104px "Arial Narrow",Arial,sans-serif';x.fillText('CHRISTIAN',w/2,300,w-24);x.strokeText('CHRISTIAN',w/2,300,w-24);x.restore();
+    x.globalCompositeOperation='destination-out';for(let i=0;i<1200;i++){x.fillStyle=`rgba(0,0,0,${Math.random()*.4})`;x.fillRect(Math.random()*w,Math.random()*h,3,3)}});
+  const m=new THREE.MeshLambertMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+  for(const s of[75,410,790,1150,1410]){const g=new THREE.Group(),pl=new THREE.Mesh(new THREE.PlaneGeometry(4.6,14),m),sl=(at(Y,s+7)-at(Y,s-7))/14;
+    pl.rotation.x=-Math.PI/2+Math.atan(sl);g.add(pl);g.position.copy(posAt(s,0,at(Y,s)+.03));g.rotation.y=-at(TH,s);scene.add(g)}}
+
 /* ---------- Moto noire (vue du pilote) ---------- */
 const bike=new THREE.Group();cam.add(bike);
 const black=new THREE.MeshPhongMaterial({color:'#0c0c0d',shininess:90,specular:'#555'}),matB=new THREE.MeshLambertMaterial({color:'#1a1a1a'}),alu=new THREE.MeshPhongMaterial({color:'#bfc3c7',shininess:60}),gold=new THREE.MeshPhongMaterial({color:'#d9a21b',shininess:80}),orange=new THREE.MeshLambertMaterial({color:'#ff6a00'}),glove=new THREE.MeshLambertMaterial({color:'#202022'});
@@ -377,7 +387,7 @@ document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('gesturestart',e=>e.preventDefault());
 
-function crash(){P.st='crash';P.ct=2;P.pen+=5;P.falls++;P.side=Math.sign(P.d)||1;P.v=0;P.shake=1.4;thump();toast('Chute ! +5 s');$('pen').textContent='+'+P.pen+' s pénalité';zone('idle');$('idle').innerHTML='<span>Christian se relève…</span>'}
+function crash(){P.st='crash';P.ct=2;P.pen+=5;P.falls++;P.side=Math.sign(P.d)||1;P.v=0;P.shake=1.4;thump();toast('Retourne jouer au tennis');$('pen').textContent='+'+P.pen+' s pénalité';zone('idle');$('idle').innerHTML='<span>Christian se relève…</span>'}
 function finish(){P.st='finish';P.fin=P.t+P.pen;zone('idle');$('idle').innerHTML='<span><b>Arrivée à La Royère !</b></span>';toast('ARRIVÉE !');beep(660,.15);setTimeout(()=>beep(990,.4),160);
   let rec=false;if(!best||P.fin<best){best=P.fin;rec=true;try{localStorage.setItem('christian-best',best)}catch(e){}}
   $('best').textContent=fmt(best);
