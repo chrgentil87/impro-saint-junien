@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Christian, le super motard</title>
-<meta name="claude:search" content="Jeu de course de moto en 3D vu depuis le guidon d'une moto noire, sur une petite route de campagne étroite et sinueuse autour de La Royère. Après les feux, on débride la moto en tapant un bouton pendant 5 secondes, puis on pilote avec gauche, droite, frein et accélérer. Chrono, vitesse et record en haut, commandes aux pouces en bas, panneaux d'entrée et de sortie de village.">
+<meta name="claude:search" content="Jeu de course de moto en 3D vu depuis le guidon d'une moto noire, sur une petite route de campagne étroite et sinueuse autour de La Royère. Après l'extinction des feux, on pilote avec gauche, droite, frein et accélérer. Chrono, vitesse et record en haut, commandes aux pouces en bas, panneaux d'entrée et de sortie de village.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,600;0,700;1,700;1,900&display=swap" rel="stylesheet">
@@ -76,14 +76,6 @@ svg{display:block}
 .zone.on{display:grid}
 #idle{place-items:center;text-align:center;font-size:18px;font-weight:700;color:#cfcfcf;padding:0 10px}
 #idle b{color:var(--o)}
-#debrZone{grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:8px}
-#debr{width:min(88vw,400px);height:100%;max-height:140px;border-radius:999px;background:var(--o);color:#000;display:flex;align-items:center;justify-content:center;gap:12px;font-weight:900;font-style:italic;font-size:clamp(28px,8.5vw,38px);box-shadow:0 6px 0 #9a3f00,0 0 0 4px #000 inset}
-#debr svg{width:56px;height:56px;flex:none}
-#debr.hit{transform:translateY(4px) scale(.97);box-shadow:0 2px 0 #9a3f00,0 0 0 4px #000 inset}
-#dinfo{width:min(88vw,400px);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;font-weight:700;font-size:14px}
-#dtrack{height:12px;border-radius:6px;background:var(--g);overflow:hidden}
-#dbar{height:100%;width:0;background:linear-gradient(90deg,#ffd000,var(--o),var(--r))}
-#dvmax{color:var(--o);font-variant-numeric:tabular-nums}
 #driveZone{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr) minmax(0,1.15fr);gap:8px}
 #bB{margin-left:8px}
 .pb{border-radius:20px;display:grid;place-items:center;align-content:center;gap:2px;font-weight:900;font-style:italic;font-size:clamp(12px,3.6vw,16px)}
@@ -98,11 +90,6 @@ svg{display:block}
 </style>
 <footer id="pad">
   <div id="idle" class="zone on"><span>Attends <b>l'extinction des feux</b>…</span></div>
-  <div id="debrZone" class="zone">
-    <button id="debr" aria-label="Débridage">
-      <svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M33 4a10 10 0 0 0-9.4 13.3L6.2 34.7a4.2 4.2 0 0 0 6 6l17.4-17.4A10 10 0 0 0 43.4 14l-6 6-6.2-1.2L30 12.6l6-6A10 10 0 0 0 33 4z"/><circle cx="9.2" cy="37.8" r="1.8" fill="#ff6a00"/></svg>DÉBRIDAGE</button>
-    <div id="dinfo"><span id="dleft">5.0 s</span><div id="dtrack"><div id="dbar"></div></div><span id="dvmax">60 km/h</span></div>
-  </div>
   <div id="driveZone" class="zone">
     <button class="pb dir" id="bL" aria-label="Gauche"><svg viewBox="0 0 48 48" fill="currentColor"><path d="M28 6 8 24l20 18V32h12V16H28z"/></svg></button>
     <button class="pb dir" id="bR" aria-label="Droite"><svg viewBox="0 0 48 48" fill="currentColor" style="transform:scaleX(-1)"><path d="M28 6 8 24l20 18V32h12V16H28z"/></svg></button>
@@ -176,7 +163,7 @@ h1 span{color:var(--o)}
     </svg>
     <h1>Christian, le super motard <span>a 60 ans</span></h1>
     <p class="sub">Course de La Royère</p>
-    <p class="how">Feux éteints : débride la moto en tapant <b>DÉBRIDAGE</b> le plus vite possible pendant 5 s. Ensuite : ← → pour tourner, <b>ACCÉLÉRER</b> et <b>FREIN</b>. La route est étroite, les épingles ne pardonnent pas.</p>
+    <p class="how">Feux éteints, c'est parti : ← → pour tourner, <b>ACCÉLÉRER</b> et <b>FREIN</b>. La route est étroite, les épingles ne pardonnent pas.</p>
     <div class="row"><button class="go" id="go">DÉPART</button><div class="royere" role="img" aria-label="Panneau de sortie de La Royère, barré">LA ROYÈRE</div></div>
   </div>
 </div>
@@ -361,25 +348,21 @@ $('snd').addEventListener('click',()=>{muted=!muted;$('snd').classList.toggle('o
 let best=null;try{const b=parseFloat(localStorage.getItem('christian-best'));if(b>0)best=b}catch(e){}
 const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+s.toFixed(2).padStart(5,'0')};
 const boot=dat=>{if(dat&&dat.best>0&&(!best||dat.best<best))best=dat.best;$('best').textContent=best?fmt(best):'—'};
-const P={st:'intro',s:1,d:0,v:0,lat:0,t:0,pen:0,top:0,taps:0,lt:0,lit:0,off:0,el:0,ct:0,hitCD:0,shake:0,rev:0,vmax:60/3.6,brakes:0,falls:0,fin:0,side:1};
+const P={st:'intro',s:1,d:0,v:0,lat:0,t:0,pen:0,top:0,taps:0,lt:0,lit:0,off:0,el:0,ct:0,hitCD:0,shake:0,rev:0,vmax:160/3.6,brakes:0,falls:0,fin:0,side:1};
 const keys={L:0,R:0,B:0,A:0};
 let rpmV=0;
-const zone=n=>{for(const z of['idle','debrZone','driveZone'])$(z).classList.toggle('on',z===n)};
+const zone=n=>{for(const z of['idle','driveZone'])$(z).classList.toggle('on',z===n)};
 const toast=(t,cls)=>{const e=$('toast');e.textContent=t;e.className='';void e.offsetWidth;e.className='show'+(cls?' '+cls:'')};
 const lamps=[...document.querySelectorAll('.lamp')];
 
-function reset(){Object.assign(P,{st:'lights',s:1,d:0,v:0,lat:0,t:0,pen:0,top:0,taps:0,lt:0,lit:0,off:5.2+Math.random()*1.3,el:5,ct:0,hitCD:0,shake:0,rev:0,vmax:60/3.6,brakes:0,falls:0,fin:0});
+function reset(){Object.assign(P,{st:'lights',s:1,d:0,v:0,lat:0,t:0,pen:0,top:0,taps:0,lt:0,lit:0,off:5.2+Math.random()*1.3,el:5,ct:0,hitCD:0,shake:0,rev:0,vmax:160/3.6,brakes:0,falls:0,fin:0});
   for(const k in keys)keys[k]=0;document.querySelectorAll('.pb.on').forEach(b=>b.classList.remove('on'));
   lamps.forEach(l=>l.classList.remove('on'));$('lights').classList.add('show');$('result').classList.remove('show');
-  $('idle').innerHTML='<span>Attends <b>l\'extinction des feux</b>…</span>';zone('idle');$('pen').textContent='';$('dbar').style.width='0';$('dvmax').textContent='60 km/h'}
+  $('idle').innerHTML='<span>Attends <b>l\'extinction des feux</b>…</span>';zone('idle');$('pen').textContent=''}
 function start(){initAudio();if(AC&&AC.state==='suspended')AC.resume();$('intro').classList.add('out');setTimeout(()=>$('intro').style.display='none',550);reset()}
 $('go').addEventListener('click',start);
 $('again').addEventListener('click',()=>{initAudio();reset()});
 
-function tapDebr(){if(P.st!=='debr')return;P.taps++;const kmh=Math.min(180,60+P.taps*4);P.vmax=kmh/3.6;P.rev=1;
-  $('dbar').style.width=((kmh-60)/120*100)+'%';$('dvmax').textContent=kmh+' km/h';
-  const e=$('debr');e.classList.remove('hit');void e.offsetWidth;e.classList.add('hit');setTimeout(()=>e.classList.remove('hit'),70)}
-$('debr').addEventListener('pointerdown',e=>{e.preventDefault();tapDebr()});
 function lache(){if(P.st!=='race')return;P.brakes++;toast('Tu freines, t\'es un lâche','lache')}
 function hold(el,k){const on=e=>{e.preventDefault();if(!keys[k]&&k==='B')lache();keys[k]=1;el.classList.add('on');try{el.setPointerCapture(e.pointerId)}catch(x){}};
   const off=()=>{keys[k]=0;el.classList.remove('on')};
@@ -388,7 +371,6 @@ hold($('bL'),'L');hold($('bR'),'R');hold($('bB'),'B');hold($('bA'),'A');
 const KM={ArrowLeft:'L',KeyA:'L',KeyQ:'L',ArrowRight:'R',KeyD:'R',ArrowDown:'B',KeyS:'B',Space:'B',ArrowUp:'A',KeyW:'A',KeyZ:'A'};
 addEventListener('keydown',e=>{if(e.repeat)return;
   if(e.code==='Enter'){if(P.st==='intro')start();else if(P.st==='done')$('again').click();return}
-  if(P.st==='debr'&&(e.code==='Space'||e.code==='ArrowUp')){e.preventDefault();tapDebr();return}
   const k=KM[e.code];if(k){e.preventDefault();if(k==='B'&&!keys.B)lache();keys[k]=1}});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)keys[k]=0});
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
@@ -400,7 +382,7 @@ function finish(){P.st='finish';P.fin=P.t+P.pen;zone('idle');$('idle').innerHTML
   let rec=false;if(!best||P.fin<best){best=P.fin;rec=true;try{localStorage.setItem('christian-best',best)}catch(e){}}
   $('best').textContent=fmt(best);
   setTimeout(()=>{$('rt').textContent=fmt(P.fin);$('rnew').textContent=rec?'Nouveau record !':'Record : '+fmt(best);
-    const st=[['Vitesse max',Math.round(P.top*3.6)+' km/h'],['Débridée à',Math.round(P.vmax*3.6)+' km/h'],['Coups de frein',P.brakes],['Chutes',P.falls?P.falls+' (+'+P.pen+' s)':'aucune']];
+    const st=[['Vitesse max',Math.round(P.top*3.6)+' km/h'],['Coups de frein',P.brakes],['Chutes',P.falls?P.falls+' (+'+P.pen+' s)':'aucune']];
     $('rstats').innerHTML=st.map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join('');
     $('rverdict').textContent=P.brakes===0?'Zéro freinage : Christian, le vrai super motard.':P.brakes<6?'Quelques coups de frein… on ne dira rien.':'Tu freines, t\'es un lâche.';
     $('result').classList.add('show');P.st='done'},1600)}
@@ -432,8 +414,7 @@ function update(dt){
   clock+=dt;
   if(P.st==='lights'){P.lt+=dt;const n=Math.max(0,Math.min(5,Math.floor((P.lt-.5)/.85)+1));
     if(n>P.lit){P.lit=n;lamps.forEach((l,i)=>l.classList.toggle('on',i<n));beep(440,.22)}
-    if(P.lt>=P.off){lamps.forEach(l=>l.classList.remove('on'));setTimeout(()=>$('lights').classList.remove('show'),700);P.st='debr';P.el=5;beep(880,.4);toast('Débride !');zone('debrZone')}}
-  if(P.st==='debr'){P.el-=dt;txt('dleft',Math.max(0,P.el).toFixed(1)+' s');if(P.el<=0){P.st='race';P.t=0;zone('driveZone');toast('GO ! '+Math.round(P.vmax*3.6)+' km/h');beep(990,.3)}}
+    if(P.lt>=P.off){lamps.forEach(l=>l.classList.remove('on'));setTimeout(()=>$('lights').classList.remove('show'),700);P.st='race';P.t=0;beep(990,.4);toast('GO !');zone('driveZone')}}
   if(P.st==='race'||P.st==='crash')P.t+=dt;
   if(P.st==='crash'){P.ct-=dt;if(P.ct<=0){P.st='race';P.d=0;P.lat=0;P.v=0;zone('driveZone')}}
   else if(P.st==='race'||P.st==='finish'||P.st==='done'){const n=3,h=dt/n;for(let i=0;i<n;i++)physics(h)}
@@ -459,7 +440,7 @@ function update(dt){
   grips[1].lv.rotation.y=keys.B&&P.st==='race'?.35:0;
   // régime moteur
   let g=1;while(sp>GEARS[g]&&g<6)g++;const lo=GEARS[g-1],hi=Math.min(GEARS[g],P.vmax+1);
-  const rpm=P.st==='debr'||P.st==='lights'||P.st==='intro'?.12+P.rev*.85:Math.max(.12,Math.min(1,.25+.75*(sp-lo)/Math.max(1,hi-lo)));
+  const rpm=P.st==='lights'||P.st==='intro'?.12+P.rev*.85:Math.max(.12,Math.min(1,.25+.75*(sp-lo)/Math.max(1,hi-lo)));
   rpmV+=(rpm-rpmV)*Math.min(1,dt*10);
   dashCD-=dt;if(dashCD<=0){dashCD=.1;drawDash(Math.round(sp*3.6),sp<.5?'N':String(g))}
   // public
@@ -477,7 +458,6 @@ function update(dt){
   $('dot').style.left=Math.min(100,s/FIN*100)+'%';
   let info='Prêt ?',warn=false;
   if(P.st==='lights')info='Feux rouges… pouce sur le bouton';
-  else if(P.st==='debr')info='Débridage ! '+P.taps+' coups · '+Math.round(P.vmax*3.6)+' km/h max';
   else if(P.st==='race'){const c=CURVES.find(c=>c.s+8>s&&c.s-s<130);
     if(c){warn=true;const R=1/Math.abs(c.k),dir=c.k>0?'droite':'gauche',dd=Math.round(c.s-s);info=(R<=30?'Épingle à ':'Virage serré à ')+dir+(dd>0?' dans '+dd+' m':' !')}
     else info=(inVill(s)?'La Royère · ':'')+'Arrivée dans '+Math.max(0,Math.round(FIN-s))+' m'}
