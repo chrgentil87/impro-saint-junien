@@ -385,7 +385,7 @@ add(new THREE.BoxGeometry(1,.14,1.55),yel,0,-.66,-1.1);
 add(new THREE.BoxGeometry(.2,.145,1.56),red,0,-.655,-1.1);
 add(new THREE.BoxGeometry(1,.3,.08),red,0,-.6,-1.88);
 for(const q of[-1,1])add(new THREE.BoxGeometry(.07,.32,1.3),wood,q*.53,-.6,-.75);
-const decal=add(new THREE.PlaneGeometry(.5,.55),new THREE.MeshBasicMaterial({map:logoT}),0,-.585,-1.35);decal.rotation.x=-Math.PI/2;
+const decal=add(new THREE.PlaneGeometry(.5,.55),new THREE.MeshBasicMaterial({map:logoT,polygonOffset:true,polygonOffsetFactor:-2}),0,-.574,-1.35);decal.rotation.x=-Math.PI/2;
 const wheels=[];
 for(const q of[-1,1]){const g=new THREE.Group();g.position.set(q*.74,-.84,-1.55);kart.add(g);
   const sp=new THREE.Group();g.add(sp);
