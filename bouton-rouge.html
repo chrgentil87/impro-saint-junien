@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Bouton rouge : un gros bouton à frapper chaque fois que quelqu'un prononce le son « né », avec buzzer et compteur.">
+<title>Bouton rouge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Shrikhand&display=swap">
+<style>
+/* Mise en page : un seul écran. Fond safran, compteur en haut, gros bouton rouge au centre, réglages en bas.
+   Même famille que les autres jeux de l'atelier. Look unique, indépendant du thème. */
+:root {
+  --saffron: #f2b134;
+  --saffron-light: #f8c65f;
+  --red: #dc2a1c;
+  --red-light: #f4604a;
+  --red-deep: #8f150d;
+  --ink: #2a1712;
+  --paper: #fbf8f5;
+  --display: "Shrikhand", Georgia, serif;
+  --body: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --d: min(76vw, 46vh, 460px);
+  color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+html { background: var(--saffron); -webkit-text-size-adjust: 100%; touch-action: manipulation; }
+body {
+  margin: 0;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: radial-gradient(circle at 50% 56%, var(--saffron-light) 0, var(--saffron) 62%);
+  color: var(--ink);
+  font: 17px/1.4 var(--body);
+  text-align: center;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+}
+button {
+  -webkit-appearance: none; appearance: none;
+  border: 0; cursor: pointer; font: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+button:focus-visible { outline: 4px solid var(--ink); outline-offset: 6px; }
+
+h1 { margin: 0; font: 400 clamp(1.7rem, 4.5vh, 2.5rem)/1.05 var(--display); }
+.rule { margin: 6px 0 0; text-wrap: balance; }
+.count { font: 400 clamp(4rem, 15vh, 9rem)/1 var(--display); font-variant-numeric: tabular-nums; }
+.count.bump { animation: bump .22s ease-out; }
+@keyframes bump { 40% { transform: scale(1.18); } }
+
+/* Le bouton : un socle sombre, un dôme rouge qui s'enfonce */
+.base {
+  position: relative;
+  flex: none;
+  width: var(--d); height: var(--d);
+  padding: calc(var(--d) * .07);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 calc(var(--d) * .045) 0 rgba(42, 23, 18, .28);
+}
+.red {
+  display: block;
+  width: 100%; height: 92%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse 62% 50% at 38% 24%, var(--red-light), var(--red) 78%);
+  box-shadow: 0 calc(var(--d) * .07) 0 var(--red-deep);
+  color: var(--paper);
+  font: 400 calc(var(--d) * .3)/1 var(--display);
+  padding: 0 0 calc(var(--d) * .04);
+  transition: transform .09s ease-out, box-shadow .09s ease-out;
+}
+.red.down {
+  transform: translateY(calc(var(--d) * .05));
+  box-shadow: 0 calc(var(--d) * .02) 0 var(--red-deep);
+  transition-duration: .02s;
+}
+
+/* Un mot en « né » jaillit à chaque appui */
+.pop {
+  position: absolute;
+  left: 50%; top: 4%;
+  padding: .3em .6em .35em;
+  border-radius: 1em;
+  background: var(--paper);
+  font: 400 clamp(1.25rem, 4vh, 2.2rem)/1 var(--display);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  animation: pop .9s ease-out;
+}
+@keyframes pop {
+  0% { opacity: 1; transform: translate(-50%, 0) scale(.6); }
+  60% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--x)), -9vh) rotate(var(--r)) scale(1.1); }
+}
+
+.tools { display: flex; flex-wrap: wrap; justify-content: center; margin: -5px; }
+.tools button {
+  margin: 5px; min-height: 46px; padding: 0 20px;
+  border-radius: 23px;
+  background: var(--ink); color: var(--paper);
+  font-weight: 700; font-size: 16px;
+}
+.tools button:disabled { opacity: .35; cursor: default; }
+.by { margin: 10px 0 0; font-size: 14px; }
+
+/* Téléphone couché : le compteur passe à côté du bouton */
+@media (orientation: landscape) and (max-height: 560px) {
+  :root { --d: min(80vh, 44vw); }
+  body { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto; column-gap: 16px; align-items: center; justify-items: center; }
+  .base { grid-column: 2; grid-row: 1 / 4; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bouton rouge</h1>
+  <p class="rule">Appuyez chaque fois que quelqu'un dit le son «&nbsp;né&nbsp;».</p>
+</header>
+
+<div class="count" id="count" role="status">0</div>
+
+<div class="base" id="base">
+  <button class="red" id="red" type="button" aria-label="Né ! Compter un son né">né</button>
+</div>
+
+<footer>
+  <div class="tools">
+    <button id="minus" type="button" aria-label="Retirer un">−1</button>
+    <button id="zero" type="button" aria-label="Remettre à zéro">Zéro</button>
+    <button id="sound" type="button" aria-pressed="true">Son : oui</button>
+  </div>
+  <p class="by">© Christophe Gentil – 2026</p>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var MOTS = ["né !", "nez !", "année !", "ciné !", "dîner !", "néon !", "cheminée !", "aîné !", "journée !",
+              "énergie !", "nénuphar !", "René !", "Pyrénées !", "randonnée !", "énigme !", "cinéma !"];
+  function $(id) { return document.getElementById(id); }
+  var red = $("red"), base = $("base"), countEl = $("count");
+  var n = 0, son = true, ctx = null, dernier = -1, veille = null;
+
+  // Le compte survit à un rechargement de la page, pas à une nouvelle visite
+  try { n = Math.max(0, parseInt(sessionStorage.getItem("ne-compte"), 10) || 0); } catch (e) {}
+
+  function render() {
+    countEl.textContent = n;
+    $("minus").disabled = $("zero").disabled = n === 0;
+    try { sessionStorage.setItem("ne-compte", n); } catch (e) {}
+  }
+
+  /* ---------- Son ---------- */
+  function buzz() {
+    if (!son) return;
+    try {
+      if (!ctx) {
+        // Sur iPhone, laisse le buzzer sonner même avec l'interrupteur silencieux
+        try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      var t = ctx.currentTime, o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(390 + Math.random() * 60, t);
+      o.frequency.exponentialRampToValueAtTime(170, t + .22);
+      f.type = "lowpass"; f.frequency.value = 2200;
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.exponentialRampToValueAtTime(.5, t + .01);
+      g.gain.exponentialRampToValueAtTime(.0001, t + .26);
+      o.connect(f); f.connect(g); g.connect(ctx.destination);
+      o.start(t); o.stop(t + .28);
+    } catch (e) {}
+  }
+  // Les navigateurs n'autorisent le son qu'au relâchement du doigt la première fois
+  function reveil() {
+    if (ctx && ctx.state !== "running") { try { ctx.resume(); } catch (e) {} }
+    if (!veille && navigator.wakeLock) {   // garde l'écran allumé pendant la partie
+      veille = navigator.wakeLock.request("screen").then(function (l) {
+        l.addEventListener("release", function () { veille = null; });
+      }).catch(function () {});
+    }
+  }
+  ["touchend", "click", "keydown"].forEach(function (ev) { document.addEventListener(ev, reveil); });
+
+  /* ---------- Appui ---------- */
+  function pop() {
+    var i; do { i = Math.floor(Math.random() * MOTS.length); } while (i === dernier);
+    dernier = i;
+    var s = document.createElement("span");
+    s.className = "pop"; s.textContent = MOTS[i]; s.setAttribute("aria-hidden", "true");
+    s.style.setProperty("--x", (Math.random() < .5 ? -1 : 1) * Math.min(24, 11000 / window.innerWidth) + "vw");
+    s.style.setProperty("--r", (Math.random() * 24 - 12) + "deg");
+    base.appendChild(s);
+    setTimeout(function () { s.remove(); }, 900);
+  }
+  function up() { red.classList.remove("down"); }
+  function hit() {
+    n++; render(); buzz(); pop();
+    red.classList.add("down");
+    countEl.classList.remove("bump"); void countEl.offsetWidth; countEl.classList.add("bump");
+    if (navigator.vibrate) { try { navigator.vibrate(35); } catch (e) {} }
+  }
+
+  var pointeur = "PointerEvent" in window;
+  if (pointeur) {
+    red.addEventListener("pointerdown", function (e) { if (e.button === 0) hit(); });
+    ["pointerup", "pointercancel"].forEach(function (ev) { window.addEventListener(ev, up); });
+  }
+  // Clavier, lecteur d'écran, ou très vieux téléphone (le doigt et la souris sont déjà comptés au-dessus)
+  red.addEventListener("click", function (e) {
+    if (!pointeur || e.detail === 0) { hit(); setTimeout(up, 110); }
+  });
+  // La barre d'espace marche où que l'on soit sur la page
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== " " && e.key !== "Enter") return;
+    if (e.target.closest && e.target.closest(".tools")) return;
+    e.preventDefault();
+    if (!e.repeat) { hit(); setTimeout(up, 110); }
+  });
+  red.addEventListener("keyup", function (e) { if (e.key === " ") e.preventDefault(); });
+  document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  $("minus").onclick = function () { if (n) { n--; render(); } };
+  $("zero").onclick = function () { n = 0; render(); };
+  $("sound").onclick = function () {
+    son = !son;
+    this.textContent = "Son : " + (son ? "oui" : "non");
+    this.setAttribute("aria-pressed", son);
+    buzz();
+  };
+  render();
+})();
+</script>
+</body>
+</html>
